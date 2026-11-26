@@ -1,0 +1,460 @@
+/* Κοινές συναρτήσεις για όλες τις σελίδες. Δεν χρειάζεται να το αλλάξετε. */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const eur = n => new Intl.NumberFormat('el-GR').format(n) + '€';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = d => new Intl.DateTimeFormat('el-GR', {day:'numeric', month:'long', year:'numeric'}).format(new Date(d + 'T00:00:00'));
+const DEALS = { sale:{label:'Πώληση'}, auction:{label:'Πλειστηριασμός'}, rent:{label:'Ενοικίαση'} };
+/* Τύποι ακινήτων, με τη σειρά που εμφανίζονται στα φίλτρα. key = ό,τι γράφετε στο data.js, one = πώς εμφανίζεται στην κάρτα */
+const TYPES = [
+  {key:'Επαγγελματικά', one:'Επαγγελματικός χώρος'},
+  {key:'Διαμερίσματα',  one:'Διαμέρισμα'},
+  {key:'Μονοκατοικίες', one:'Μονοκατοικία'},
+  {key:'Μεζονέτες',     one:'Μεζονέτα'},
+  {key:'Γη',            one:'Οικόπεδο / γη'},
+  {key:'Λοιπά',         one:'Άλλο ακίνητο'}
+];
+const typeLabel = p => (TYPES.find(t => t.key === p.type) || {one:p.type}).one;
+const propUrl = p => 'akinito.html?id=' + encodeURIComponent(p.id);
+const telHref = n => { const d = (n || CONFIG.phone).replace(/[^\d+]/g, ''); return 'tel:' + (d.startsWith('+') ? d : '+30' + d); };
+const allPhones = () => [CONFIG.phone, ...(CONFIG.mobiles || [])];
+
+function daysUntil(d){
+  const today = new Date(); today.setHours(0,0,0,0);
+  return Math.round((new Date(d + 'T00:00:00') - today) / 864e5);
+}
+function pinLabel(p){ return '€' + new Intl.NumberFormat('el-GR').format(p.price); }
+function bedsLabel(p){ return p.beds ? p.beds + ' υπν.' : (p.type === 'Διαμερίσματα' ? 'Γκαρσονιέρα' : ''); }
+
+function placeholderSVG(type){
+  const house = '<path d="M90 150 L160 90 L230 150 V190 H90Z" fill="#fff" stroke="#005fa3" stroke-width="6" stroke-linejoin="round"/><rect x="145" y="150" width="30" height="40" fill="#f26b0f"/>';
+  const icons = {
+    'Γη':'<path d="M30 150 L120 90 L210 130 L290 80" fill="none" stroke="#005fa3" stroke-width="6" stroke-linecap="round"/><path d="M30 170 H290" stroke="#f26b0f" stroke-width="6" stroke-linecap="round"/>',
+    'Μονοκατοικίες':house, 'Μεζονέτες':house
+  };
+  const bld = '<rect x="110" y="70" width="100" height="120" fill="#fff" stroke="#005fa3" stroke-width="6" stroke-linejoin="round"/><g fill="#f26b0f"><rect x="126" y="88" width="20" height="16"/><rect x="174" y="88" width="20" height="16"/><rect x="126" y="122" width="20" height="16"/><rect x="174" y="122" width="20" height="16"/><rect x="146" y="158" width="28" height="32"/></g>';
+  return `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9ecfa"/><stop offset="1" stop-color="#fde7d4"/></linearGradient></defs><rect width="320" height="200" fill="url(#pg)"/>${icons[type] || bld}</svg>`;
+}
+function thumb(p, i = 0){
+  return p.images && p.images[i]
+    ? `<img src="${esc(p.images[i])}" alt="${esc(p.title)}" loading="lazy">`
+    : placeholderSVG(p.type);
+}
+
+/* ---------- κοινό header και footer ---------- */
+/* Υποκατηγορίες για το μενού. key = ό,τι γράφετε στο πεδίο sub του data.js, label = πώς φαίνεται στο μενού, parent = τύπος αναζήτησης */
+const SUB_COLS = [
+  {title:'Κατοικιών', parent:'Κατοικία', icon:'M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6', items:[
+    ['Διαμέρισμα','Διαμερισμάτων'],['Πολυκατοικία','Πολυκατοικιών'],['Συγκρότημα','Συγκροτημάτων'],['Μονοκατοικία','Μονοκατοικιών'],['Όροφος','Ορόφων'],
+    ['Μεζονέτα','Μεζονετών'],['Μεικτής χρήσης (κατοικία)','Μεικτής χρήσης'],['Βίλα','Βιλών']]},
+  {title:'Επαγγελματικών Χώρων', parent:'Επαγγελματικά', icon:'M5 21V4h9v17M14 9h5v12M9 8h1M9 12h1M9 16h1M3 21h18', items:[
+    ['Ξενοδοχείο','Ξενοδοχείων'],['Βιομηχανικός χώρος','Βιομηχανικών Χώρων'],['Μεικτής χρήσης (επαγγελματικό)','Μεικτής χρήσης'],['Γραφείο','Γραφείων'],['Πάρκινγκ','Πάρκινγκ'],['Κατάστημα','Καταστημάτων']]},
+  {title:'Γης', parent:'Γη', icon:'M3 18l4-6 3 3 4-7 7 10z', items:[['Αγροτεμάχιο','Αγροτεμαχίων'],['Οικόπεδο','Οικοπέδων']]}
+];
+const SUB_PARENT = {}; SUB_COLS.forEach(c => c.items.forEach(([k]) => SUB_PARENT[k] = c.parent));
+/* αν ένα ακίνητο δεν έχει sub, βγαίνει από τον τύπο του */
+const DEFAULT_SUB = {'Διαμερίσματα':'Διαμέρισμα','Μονοκατοικίες':'Μονοκατοικία','Μεζονέτες':'Μεζονέτα','Γη':'Οικόπεδο'};
+const subOf = p => p.sub || DEFAULT_SUB[p.type] || '';
+function megaItem(deal){
+  const url = (par, k) => 'anazitisi.html?deal=' + deal + '&type=' + encodeURIComponent(par) + '&sub=' + encodeURIComponent(k);
+  const cols = SUB_COLS.map(c => `<div class="mega-col"><h4><span class="mi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${c.icon}"/></svg></span>${c.title}</h4>${c.items.map(([k, l]) => `<a href="${url(c.parent, k)}">${l}</a>`).join('')}</div>`).join('');
+  return `<li class="has-mega"><a href="anazitisi.html?deal=${deal}" aria-haspopup="true" aria-expanded="false">${deal === 'auction' ? 'Πλειστηριασμοί' : DEALS[deal].label}</a><div class="mega" role="region" aria-label="${DEALS[deal].label}: τύποι ακινήτων">${cols}</div></li>`;
+}
+function initMega(){
+  if (window.matchMedia('(max-width:920px)').matches) return;
+  $$('.has-mega').forEach(li => {
+    const a = li.querySelector(':scope > a'); let t;
+    const open = () => { clearTimeout(t); $$('.has-mega.open').forEach(x => x !== li && close(x)); li.classList.add('open'); a.setAttribute('aria-expanded', 'true'); };
+    const close = x => { x.classList.remove('open'); x.querySelector(':scope > a').setAttribute('aria-expanded', 'false'); };
+    li.addEventListener('mouseenter', open);
+    li.addEventListener('mouseleave', () => { t = setTimeout(() => close(li), 160); });
+    li.addEventListener('focusin', open);
+    li.addEventListener('focusout', e => { if (!li.contains(e.relatedTarget)) close(li); });
+    li.addEventListener('keydown', e => { if (e.key === 'Escape'){ close(li); a.focus(); } });
+  });
+}
+function injectChrome(){
+  const pre = document.body.dataset.page === 'home' ? '' : 'index.html';
+  const h = $('#siteHeader');
+  if (h){
+    h.className = 'top';
+    h.innerHTML = `<div class="wrap">
+      <a class="brand" href="${pre || 'index.html'}#top" id="brand" aria-label="Realteg Real Estate, αρχική">
+        <img src="logo.png" alt="Realteg" onerror="document.getElementById('brand').classList.add('nologo')">
+        <span class="wordmark">REALTEG</span>
+      </a>
+      <nav id="nav" aria-label="Κύριο μενού"><ul>
+        ${megaItem('sale')}
+        ${megaItem('auction')}
+        ${megaItem('rent')}
+        <li><a href="${pre}#ypiresies">Υπηρεσίες</a></li>
+        <li><a href="${pre}#grafeio">Το γραφείο</a></li>
+        <li><a href="${pre}#epikoinonia">Επικοινωνία</a></li>
+      </ul></nav>
+      <div class="top-cta">
+        <a class="phone-link" href="${telHref()}">${esc(CONFIG.phone)}</a>
+        <button class="menu-btn" id="menuBtn" aria-label="Μενού" aria-expanded="false">☰</button>
+      </div>
+    </div>`;
+    initMega();
+    $('#menuBtn').onclick = () => { const o = $('#nav').classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', o); };
+    $$('#nav a').forEach(a => a.addEventListener('click', () => { $('#nav').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); }));
+  }
+  const f = $('#siteFooter');
+  if (f){
+    f.innerHTML = `<div class="wrap">
+      <div class="cols">
+        <div><b style="color:#fff;font-family:var(--head);letter-spacing:.15em">REALTEG REAL ESTATE</b><br>${esc(CONFIG.address)}<br>${allPhones().map(n => `<a href="${telHref(n)}" style="color:inherit">${esc(n)}</a>`).join(' · ')} · ${esc(CONFIG.email)}</div>
+        <ul>
+          <li><a href="anazitisi.html?deal=sale">Πώληση</a></li><li><a href="anazitisi.html?deal=auction">Πλειστηριασμοί</a></li>
+          <li><a href="anazitisi.html?deal=rent">Ενοικίαση</a></li><li><a href="${pre}#epikoinonia">Επικοινωνία</a></li>
+        </ul>
+      </div>
+      <div>© ${new Date().getFullYear()} Realteg Real Estate. Όλα τα δικαιώματα διατηρούνται. <a href="#" style="text-decoration:underline">Πολιτική απορρήτου</a> · <a href="#" style="text-decoration:underline">Cookies</a></div>
+    </div>`;
+  }
+}
+
+/* ---------- φόρμες ---------- */
+function bindForms(root){
+  $$('form[data-subject]', root).forEach(f => {
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(f).entries());
+      const note = $('.form-note', f);
+      const subject = f.dataset.subject;
+      if (CONFIG.formEndpoint){
+        try {
+          const r = await fetch(CONFIG.formEndpoint, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify({subject, ...data})});
+          if (!r.ok) throw new Error();
+          f.reset(); note.className = 'form-note ok'; note.textContent = 'Το μήνυμά σας εστάλη. Θα επικοινωνήσουμε σύντομα.';
+        } catch(err){
+          note.className = 'form-note'; note.textContent = 'Η αποστολή απέτυχε. Καλέστε μας στο ' + CONFIG.phone + ' ή δοκιμάστε ξανά.';
+        }
+      } else {
+        const body = Object.entries(data).map(([k,v]) => `${k}: ${v}`).join('\n');
+        location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        note.className = 'form-note'; note.textContent = 'Ανοίγει το email σας για να ολοκληρώσετε την αποστολή.';
+      }
+    };
+  });
+}
+
+/* ---------- αγαπημένα (αποθηκεύονται στον browser του επισκέπτη) ---------- */
+let favs = new Set();
+try { favs = new Set(JSON.parse(localStorage.getItem('realteg_favs') || '[]')); } catch(e){}
+const saveFavs = () => { try { localStorage.setItem('realteg_favs', JSON.stringify([...favs])); } catch(e){} };
+
+/* ---------- κάρτα ακινήτου (ο σύνδεσμος ανοίγει σε νέο tab) ---------- */
+function priceBlock(p){
+  const label = p.deal === 'auction' ? '<div class="price-label">Τιμή εκκίνησης</div>' : '';
+  const suffix = p.deal === 'rent' ? ' <small>/μήνα</small>' : '';
+  return `${label}<div class="price">${eur(p.price)}${suffix}</div>`;
+}
+function ppsqmText(p){ return p.deal !== 'rent' && p.sqm > 0 ? eur(Math.round(p.price / p.sqm)) + '/τ.μ.' : ''; }
+const shortDate = d => new Intl.DateTimeFormat('el-GR', {day:'numeric', month:'numeric', year:'numeric'}).format(new Date(d + 'T00:00:00'));
+function cardHTML(p){
+  const bl = bedsLabel(p);
+  const auctionLine = p.deal === 'auction' && p.auctionDate ? `<div class="auction-line">Πλειστηριασμός: ${fmtDate(p.auctionDate)}</div>` : '';
+  return `<article class="card" data-id="${esc(p.id)}">
+    <div class="thumb">${thumb(p)}
+      <span class="tag ${p.deal}">${DEALS[p.deal].label}</span>
+      ${CONFIG.showDemoFlag ? '<span class="demo-flag">Δείγμα</span>' : ''}
+      <button class="fav" data-fav="${esc(p.id)}" aria-pressed="${favs.has(p.id)}" aria-label="Προσθήκη στα αγαπημένα">${favs.has(p.id) ? '♥' : '♡'}</button>
+    </div>
+    <div class="card-body">
+      ${priceBlock(p)}
+      ${ppsqmText(p) ? `<div class="ppsqm">${ppsqmText(p)}</div>` : ''}
+      <h3 class="card-title"><a class="card-link" href="${propUrl(p)}" target="_blank" rel="noopener">${esc(p.title)}<span class="sr"> (ανοίγει σε νέο tab)</span></a></h3>
+      <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)}</div>
+      ${auctionLine}
+      <div class="facts"><span><b>${p.sqm}</b> τ.μ.</span>${bl ? `<span><b>${esc(bl)}</b></span>` : ''}${p.baths ? `<span><b>${p.baths}</b> μπάνια</span>` : ''}</div>
+    </div>
+  </article>`;
+}
+
+function cardCompactHTML(p){
+  const isNew = daysUntil(p.date) >= -14;
+  const badge = p.deal === 'auction' && p.auctionDate
+    ? `<span class="o-badge auction">Πλειστηριασμός ${shortDate(p.auctionDate)}</span>`
+    : (isNew ? '<span class="o-badge">ΝΕΟ</span>' : '');
+  const suffix = p.deal === 'rent' ? ' <small>/μήνα</small>' : '';
+  const pp = ppsqmText(p);
+  const line = `${typeLabel(p)}, ${p.sqm} τ.μ., ${p.area}`;
+  return `<article class="card ocard" data-id="${esc(p.id)}">
+    <div class="thumb">${thumb(p)}</div>
+    <div class="shade"></div>
+    ${badge}
+    <button class="fav" data-fav="${esc(p.id)}" aria-pressed="${favs.has(p.id)}" aria-label="Προσθήκη στα αγαπημένα">${favs.has(p.id) ? '♥' : '♡'}</button>
+    <div class="ocard-text">
+      <div class="o-row"><span class="o-price"${p.deal === 'auction' ? ' title="Τιμή εκκίνησης"' : ''}>${eur(p.price)}${suffix}</span>${pp ? `<span class="o-pp">${pp}</span>` : ''}</div>
+      <div class="o-line">${esc(line)}</div>
+    </div>
+    <a class="card-link cover" href="${propUrl(p)}" target="_blank" rel="noopener" title="${esc(p.title)}" aria-label="${esc(p.title + ', ' + line)} (ανοίγει σε νέο tab)"></a>
+  </article>`;
+}
+function bindFavs(container, rerender){
+  container.addEventListener('click', e => {
+    const f = e.target.closest('[data-fav]');
+    if (!f) return;
+    const id = f.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); rerender();
+  });
+}
+
+/* Κάθε σελίδα καλεί injectChrome() μόλις φορτώσει */
+
+
+/* =====================================================
+   ΚΟΙΝΗ ΑΝΑΖΗΤΗΣΗ (αρχική σελίδα και σελίδα αποτελεσμάτων)
+   ===================================================== */
+const FIELD = { area:'#sArea', type:'#sType', pmin:'#sPmin', pmax:'#sPmax', smin:'#sSmin', smax:'#sSmax', beds:'#sBeds', baths:'#sBaths', year:'#sYear' };
+const ADVANCED = ['pmin','pmax','smin','smax','beds','baths','year'];
+const NUMERIC_SELECTS = ['beds','baths'];
+const SORTS = ['new','pa','pd','sa','sd','ad'];
+const RESULTS_PAGE = 'anazitisi.html';
+/* Η «Κατοικία» της αρχικής σελίδας καλύπτει τρεις τύπους */
+const GROUPS = { 'Κατοικία': ['Διαμερίσματα', 'Μονοκατοικίες', 'Μεζονέτες'] };
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
+
+const newState = () => ({ deal:'sale', area:'', type:'', sub:'', pmin:'', pmax:'', smin:'', smax:'', beds:0, baths:0, year:'', sort:'new', favOnly:false });
+
+/* =====================================================
+   ΠΕΡΙΟΧΕΣ για την αυτόματη συμπλήρωση (εμφανίζονται όσο πληκτρολογεί ο χρήστης).
+   Μορφή: 'Ομάδα': ['περιοχή', ...]. Μπορείτε να προσθέσετε ό,τι θέλετε.
+   ===================================================== */
+const AREA_GROUPS = {
+  'Αθήνα': ['Αθήνα κέντρο','Κολωνάκι','Σύνταγμα','Εξάρχεια','Πλάκα','Μοναστηράκι','Θησείο','Κουκάκι','Πετράλωνα','Νέος Κόσμος','Παγκράτι','Μετς','Ιλίσια','Αμπελόκηποι','Γκύζη','Πατήσια','Κυψέλη','Κολωνός','Σεπόλια','Άγιος Παντελεήμονας','Βοτανικός','Γκάζι','Ψυρρή','Ομόνοια','Λυκαβηττός','Νεάπολη','Πολύγονο','Ζωγράφου','Καισαριανή','Βύρωνας','Ταύρος','Ρουφ','Λεωφόρος Αλεξάνδρας','Άνω Πατήσια','Κεραμεικός'],
+  'Βόρεια Προάστια': ['Κηφισιά','Μαρούσι','Χαλάνδρι','Βριλήσσια','Μελίσσια','Πεύκη','Λυκόβρυση','Νέα Ερυθραία','Εκάλη','Αγία Παρασκευή','Χολαργός','Παπάγου','Ψυχικό','Φιλοθέη','Νέο Ψυχικό','Πεντέλη','Νέα Πεντέλη','Παλλήνη','Γέρακας','Ηράκλειο Αττικής','Μεταμόρφωση','Νέα Ιωνία','Νέα Φιλαδέλφεια','Άνοιξη','Διόνυσος','Αγία Μαρίνα','Ροδόπολη','Κρυονέρι','Ν. Κηφισιά','Πικέρμι','Ραφήνα','Πεντέλη'],
+  'Νότια Προάστια': ['Γλυφάδα','Βούλα','Βουλιαγμένη','Βάρκιζα','Βάρη','Ελληνικό','Αργυρούπολη','Άλιμος','Άγιος Δημήτριος','Νέα Σμύρνη','Παλαιό Φάληρο','Καλλιθέα','Μοσχάτο','Ταύρος','Δάφνη','Ηλιούπολη','Υμηττός','Καλαμάκι','Φάληρο','Βύρωνας','Άνω Γλυφάδα','Τερψιθέα'],
+  'Δυτικά Προάστια': ['Περιστέρι','Πετρούπολη','Ίλιον','Άγιοι Ανάργυροι','Καματερό','Αιγάλεω','Χαϊδάρι','Αγία Βαρβάρα','Ίλιον','Νίκαια','Κορυδαλλός','Ρέντης','Κερατσίνι','Δραπετσώνα','Περιστέρι Κέντρο','Ανθούπολη','Ζεφύρι','Άνω Λιόσια','Φυλή','Ασπρόπυργος','Ελευσίνα','Μάνδρα','Μέγαρα','Σαλαμίνα','Αχαρνές','Θρακομακεδόνες','Μενίδι'],
+  'Πειραιάς': ['Πειραιάς','Πασαλιμάνι','Μικρολίμανο','Καστέλα','Πειραϊκή','Νέο Φάληρο','Κερατσίνι','Κορυδαλλός','Νίκαια','Αγ. Ιωάννης Ρέντης','Μοσχάτο','Ταμπούρια'],
+  'Ανατολική Αττική': ['Σπάτα','Λούτσα','Αρτέμιδα','Μαρκόπουλο','Κορωπί','Παιανία','Βάρη','Κερατέα','Καλύβια','Σαρωνίδα','Ανάβυσσος','Λαγονήσι','Λαύριο','Σούνιο','Ωρωπός','Μαραθώνας','Νέα Μάκρη','Πόρτο Ράφτη','Βραυρώνα','Ραφήνα','Σκάλα Ωρωπού','Αγιος Στέφανος','Κρυονέρι','Αφίδνες','Κάλαμος','Ζούμπερι','Ραφήνα'],
+  'Θεσσαλονίκη': ['Θεσσαλονίκη κέντρο','Καλαμαριά','Ευόσμος','Σταυρούπολη','Πολίχνη','Νεάπολη Θεσσαλονίκης','Πυλαία','Πανόραμα','Θέρμη','Τούμπα','Άνω Τούμπα','Χαριλάου','Ευκαρπία','Μενεμένη','Κορδελιό','Ωραιόκαστρο','Καλοχώρι','Ασβεστοχώρι','Τριάδι','Νέοι Επιβάτες','Περαία','Νέα Μηχανιώνα','Επανομή','Χορτιάτης','Ξηροκρήνη','Λαγκαδάς','Βασιλικά','Ελευθέριο-Κορδελιό','Αμπελόκηποι Θεσσαλονίκης','Φοίνικας','Ντεπώ','Λαδάδικα','Ανάληψη','Σφαγεία','Συκιές','Άγιος Παύλος','Διοικητήριο','Νέα Κρήνη','Ευκαρπία'],
+  'Χαλκιδική': ['Χαλκιδική','Κασσάνδρα','Σιθωνία','Νέα Μουδανιά','Πολύγυρος','Ουρανούπολη','Νικήτη','Σάρτη','Παλιούρι','Καλλιθέα Χαλκιδικής','Πευκοχώρι','Ποσείδι','Κουτσουπιά','Νέα Καλλικράτεια','Ορμύλια','Μεταγγίτσι'],
+  'Κρήτη': ['Ηράκλειο Κρήτης','Χανιά','Ρέθυμνο','Άγιος Νικόλαος','Ιεράπετρα','Σητεία','Γάζι','Μάλια','Χερσόνησος','Αγία Πελαγία','Παλαιόχωρα','Πλατανιάς','Κίσσαμος','Αποκόρωνας','Σούδα','Κολυμβάρι','Ελούντα','Μοχλός','Αρχάνες','Μοίρες','Τυμπάκι'],
+  'Νησιά': ['Μύκονος','Σαντορίνη','Νάξος','Πάρος','Αντίπαρος','Σύρος','Τήνος','Άνδρος','Μήλος','Ίος','Σίφνος','Σέριφος','Κύθνος','Κέα','Αίγινα','Πόρος','Ύδρα','Σπέτσες','Σκιάθος','Σκόπελος','Αλόννησος','Κέρκυρα','Λευκάδα','Κεφαλονιά','Ζάκυνθος','Ιθάκη','Πάξοι','Ρόδος','Κως','Κάρπαθος','Λέρος','Πάτμος','Κάλυμνος','Σάμος','Ικαρία','Χίος','Λέσβος','Μυτιλήνη','Λήμνος','Θάσος','Σαμοθράκη','Εύβοια','Χαλκίδα'],
+  'Πελοπόννησος': ['Πάτρα','Κόρινθος','Λουτράκι','Άργος','Ναύπλιο','Τρίπολη','Σπάρτη','Καλαμάτα','Μεσσήνη','Πύργος','Αμαλιάδα','Ναύπακτος','Κυπαρισσία','Ξυλόκαστρο','Αίγιο','Κιάτο','Νεμέα','Μονεμβασιά','Γύθειο','Πύλος'],
+  'Στερεά Ελλάδα & Θεσσαλία': ['Λάρισα','Βόλος','Τρίκαλα','Καρδίτσα','Λαμία','Χαλκίδα','Θήβα','Λιβαδειά','Άμφισσα','Καρπενήσι','Αγρίνιο','Μεσολόγγι','Αργοστόλι','Βόλος Κέντρο','Πήλιο','Καλαμπάκα','Φάρσαλα','Ελασσόνα','Αγιά','Αταλάντη','Χαλκίδα Κέντρο','Οινόφυτα','Σχηματάρι','Τανάγρα','Ασωπός'],
+  'Βόρεια Ελλάδα & Ήπειρος': ['Ιωάννινα','Άρτα','Πρέβεζα','Ηγουμενίτσα','Κατερίνη','Βέροια','Έδεσσα','Κοζάνη','Πτολεμαΐδα','Καστοριά','Φλώρινα','Γρεβενά','Σέρρες','Δράμα','Καβάλα','Ξάνθη','Κομοτηνή','Αλεξανδρούπολη','Ορεστιάδα','Νάουσα','Γιαννιτσά','Λεπτοκαρυά','Παραλία Κατερίνης','Μέτσοβο','Ζαγόρι','Πρέσπες','Θάσος Κέντρο','Νέα Περάμος','Κεραμωτή']
+};
+/* Πώς εμφανίζεται κάθε ομάδα: label = η ζώνη (επιλέξιμη αν selectable), suffix = τι γράφεται μετά το κόμμα στις επιμέρους περιοχές.
+   Η σειρά εδώ είναι και η σειρά των προτάσεων. */
+const GROUP_DEFS = [
+  {key:'Δυτικά Προάστια',  label:'Αθήνα - Δυτικά Προάστια',  suffix:'Αθήνα - Δυτικά Προάστια', selectable:true},
+  {key:'Νότια Προάστια',   label:'Αθήνα - Νότια Προάστια',   suffix:'Αθήνα - Νότια Προάστια',  selectable:true},
+  {key:'Βόρεια Προάστια',  label:'Αθήνα - Βόρεια Προάστια',  suffix:'Αθήνα - Βόρεια Προάστια', selectable:true},
+  {key:'Ανατολική Αττική', label:'Αθήνα - Ανατολικά Προάστια', suffix:'Αθήνα - Ανατολικά Προάστια', selectable:true},
+  {key:'Αθήνα',            label:'Κέντρο Αθήνας',            suffix:'Αθήνα - Κέντρο',          selectable:true},
+  {key:'Πειραιάς',         label:'Πειραιάς',                 suffix:'Πειραιάς',                selectable:true},
+  {key:'Θεσσαλονίκη',      label:'Θεσσαλονίκη',              suffix:'Θεσσαλονίκη',             selectable:true},
+  {key:'Χαλκιδική',        label:'Χαλκιδική',                suffix:'Χαλκιδική',               selectable:true},
+  {key:'Κρήτη',            label:'Κρήτη',                    suffix:'Κρήτη',                   selectable:true},
+  {key:'Νησιά',            label:'Νησιά',                    suffix:'Νησιά'},
+  {key:'Πελοπόννησος',     label:'Πελοπόννησος',             suffix:'Πελοπόννησος'},
+  {key:'Στερεά Ελλάδα & Θεσσαλία', label:'Στερεά Ελλάδα & Θεσσαλία', suffix:'Στερεά Ελλάδα & Θεσσαλία'},
+  {key:'Βόρεια Ελλάδα & Ήπειρος',  label:'Βόρεια Ελλάδα & Ήπειρος',  suffix:'Βόρεια Ελλάδα & Ήπειρος'}
+];
+/* AREA_LIST: ζώνες πρώτα, μετά επιμέρους περιοχές. Κάθε στοιχείο: {label, name, group, isGroup} */
+const AREA_LIST = [];
+const AREA_BY_LABEL = new Map();   // norm(label) -> στοιχείο
+const AREA_BY_NAME = new Map();    // norm(όνομα περιοχής) -> [στοιχεία]
+(() => {
+  const add = it => {
+    const k = norm(it.label); if (AREA_BY_LABEL.has(k)) return;
+    AREA_BY_LABEL.set(k, it); AREA_LIST.push(it);
+    if (!it.isGroup){ const n = norm(it.name); (AREA_BY_NAME.get(n) || AREA_BY_NAME.set(n, []).get(n)).push(it); }
+  };
+  GROUP_DEFS.filter(g => g.selectable).forEach(g => add({label:g.label, name:g.label, group:g.label, isGroup:true}));
+  GROUP_DEFS.forEach(g => (AREA_GROUPS[g.key] || []).forEach(a => {
+    if (norm(a) === norm(g.label) || norm(a) === norm(g.suffix)) return;
+    add({label:`${a}, ${g.suffix}`, name:a, group:g.label});
+  }));
+  (typeof PROPERTIES !== 'undefined' ? PROPERTIES : []).forEach(p => { if (p.area && !AREA_BY_NAME.has(norm(p.area)) && !AREA_BY_LABEL.has(norm(p.area))) add({label:p.area, name:p.area, group:''}); });
+})();
+
+/* αυτόματη συμπλήρωση σαν του Altamira: ψάχνει στο πλήρες όνομα (περιοχή + ζώνη), ζώνες πρώτα */
+function initAreaAC(input, opts = {}){
+  if (!input || input.dataset.ac) return;
+  input.dataset.ac = '1';
+  input.removeAttribute('list');
+  input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'false');
+  const box = document.createElement('ul');
+  box.className = 'ac-list' + (opts.up ? ' up' : ''); box.setAttribute('role', 'listbox'); box.hidden = true;
+  box.id = 'acList' + Math.random().toString(36).slice(2, 6);
+  input.setAttribute('aria-controls', box.id);
+  input.parentNode.style.position = 'relative';
+  input.parentNode.appendChild(box);
+  let items = [], idx = -1, muted = false;
+  const hide = () => { box.hidden = true; idx = -1; input.setAttribute('aria-expanded', 'false'); };
+  const paint = () => { [...box.children].forEach((li, i) => li.setAttribute('aria-selected', i === idx)); if (box.children[idx]) box.children[idx].scrollIntoView({block:'nearest'}); };
+  const choose = i => {
+    if (!items[i]) return;
+    muted = true; input.value = items[i].label; hide();
+    input.dispatchEvent(new Event('input', {bubbles:true}));
+    input.dispatchEvent(new Event('change', {bubbles:true}));
+    muted = false;
+  };
+  const show = () => {
+    if (muted) return;
+    const q = norm(input.value.trim());
+    if (!q){ hide(); return; }
+    items = AREA_LIST.filter(a => norm(a.label).includes(q)).slice(0, 80);
+    if (!items.length){ hide(); return; }
+    box.innerHTML = items.map((a, i) => `<li role="option" data-i="${i}">${esc(a.label)}</li>`).join('');
+    box.scrollTop = 0; box.hidden = false; idx = -1; input.setAttribute('aria-expanded', 'true');
+  };
+  input.addEventListener('input', show);
+  input.addEventListener('blur', () => setTimeout(hide, 120));
+  input.addEventListener('keydown', e => {
+    if (box.hidden) return;
+    if (e.key === 'ArrowDown'){ e.preventDefault(); idx = (idx + 1) % items.length; paint(); }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); idx = (idx - 1 + items.length) % items.length; paint(); }
+    else if (e.key === 'Enter' && idx >= 0){ e.preventDefault(); choose(idx); }
+    else if (e.key === 'Escape'){ hide(); }
+  });
+  box.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li){ e.preventDefault(); choose(+li.dataset.i); } });
+}
+
+function searchFormHTML(opts = {}){
+  const c = !!opts.compact;
+  const lab = (id, t) => `<label class="f" for="${id}">${t}</label>`;
+  return `<form class="search${c ? ' compact' : ''}" id="searchForm" aria-label="Αναζήτηση ακινήτων" novalidate>
+    <div class="deal-tabs" role="group" aria-label="Κατηγορία">
+      ${['sale','auction','rent'].map(d => `<button type="button" data-deal="${d}" aria-pressed="false">${DEALS[d].label}</button>`).join('')}
+    </div>
+    <div class="bar">
+      <div>${lab('sArea','Περιοχή')}<input id="sArea" type="text" placeholder="Περιοχή, δήμος ή γειτονιά" autocomplete="off"></div>
+      <div>${lab('sType','Τύπος ακινήτου')}<select id="sType"></select></div>
+      <button type="button" class="btn btn-ghost filter-btn" id="moreBtn" aria-expanded="false" aria-controls="morePanel">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        Φίλτρα <span class="badge" id="filterBadge" hidden>0</span>
+      </button>
+      ${c ? '' : '<button class="btn btn-primary" type="submit">Αναζήτηση</button>'}
+    </div>
+    <div class="more" id="morePanel" hidden>
+      <div class="fields6">
+        <div>${lab('sPmin','Τιμή από (€)')}<input id="sPmin" type="number" min="0" step="100" inputmode="numeric"></div>
+        <div>${lab('sPmax','Τιμή έως (€)')}<input id="sPmax" type="number" min="0" step="100" inputmode="numeric"></div>
+        <div>${lab('sSmin','Εμβαδόν από (τ.μ.)')}<input id="sSmin" type="number" min="0" step="5" inputmode="numeric"></div>
+        <div>${lab('sSmax','Εμβαδόν έως (τ.μ.)')}<input id="sSmax" type="number" min="0" step="5" inputmode="numeric"></div>
+        <div>${lab('sBeds','Υπνοδωμάτια (τουλάχιστον)')}<select id="sBeds"><option value="0">Όλα</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></div>
+        <div>${lab('sBaths','Μπάνια (τουλάχιστον)')}<select id="sBaths"><option value="0">Όλα</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></div>
+        <div>${lab('sYear','Έτος κατασκευής (από)')}<input id="sYear" type="number" min="1900" max="2100" step="1" placeholder="π.χ. 2000" inputmode="numeric"></div>
+      </div>
+      <div class="more-actions"><button type="button" class="btn btn-ghost btn-sm" id="clearMore">Καθαρισμός φίλτρων</button></div>
+    </div>
+  </form>`;
+}
+
+function readForm(st){
+  for (const k in FIELD){ const v = $(FIELD[k]).value; st[k] = NUMERIC_SELECTS.includes(k) ? +v : v; }
+  if (st.sub && SUB_PARENT[st.sub] !== st.type) st.sub = '';
+}
+function writeForm(st){
+  initAreaAC($('#sArea'), {up: document.body.dataset.page === 'home'});
+  const ts = $('#sType');
+  if (ts && ts.tagName === 'SELECT'){
+    ts.innerHTML = '<option value="">Όλοι οι τύποι</option>' + TYPES.map(t => `<option>${esc(t.key)}</option>`).join('');
+    if (GROUPS[st.type]) ts.insertAdjacentHTML('beforeend', `<option>${esc(st.type)}</option>`);
+  }
+  for (const k in FIELD) $(FIELD[k]).value = st[k] === 0 && NUMERIC_SELECTS.includes(k) ? '0' : st[k];
+}
+function syncSearchUI(st){
+  $$('#searchForm .deal-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.deal === st.deal));
+  const n = ADVANCED.filter(k => st[k]).length;
+  $('#filterBadge').textContent = n; $('#filterBadge').hidden = !n;
+}
+/* onChange(dealChanged) καλείται σε κάθε αλλαγή. onSubmit καλείται στο κουμπί Αναζήτηση (αρχική σελίδα). */
+function initSearch(st, { onChange, onSubmit } = {}){
+  writeForm(st); syncSearchUI(st);
+  const form = $('#searchForm');
+  form.addEventListener('input', () => { readForm(st); syncSearchUI(st); onChange && onChange(false); });
+  $$('.deal-tabs button', form).forEach(b => b.onclick = () => { st.deal = b.dataset.deal; syncSearchUI(st); onChange && onChange(true); });
+  $('#moreBtn').onclick = () => { const open = $('#morePanel').hidden; $('#morePanel').hidden = !open; $('#moreBtn').setAttribute('aria-expanded', open); };
+  $('#clearMore').onclick = () => {
+    for (const k in FIELD) $(FIELD[k]).value = NUMERIC_SELECTS.includes(k) ? '0' : '';
+    readForm(st); syncSearchUI(st); onChange && onChange(false);
+  };
+  form.addEventListener('submit', e => { e.preventDefault(); readForm(st); onSubmit && onSubmit(); });
+}
+
+function areaMatch(p, q){
+  const qn = norm(q.trim()), an = norm(p.area), hit = AREA_BY_LABEL.get(qn);
+  if (hit){
+    if (hit.isGroup) return an === norm(hit.label) || (AREA_BY_NAME.get(an) || []).some(x => x.group === hit.label);
+    return an === norm(hit.name);
+  }
+  return an.includes(qn) || (AREA_BY_NAME.get(an) || []).some(x => norm(x.label).includes(qn));
+}
+function matchesProp(p, st, ignoreDeal){
+  return (ignoreDeal || !st.deal || p.deal === st.deal) &&
+    (!st.area || areaMatch(p, st.area)) &&
+    (!st.type || p.type === st.type || (GROUPS[st.type] || []).includes(p.type)) &&
+    (!st.sub || subOf(p) === st.sub) &&
+    (!st.pmin || p.price >= +st.pmin) &&
+    (!st.pmax || p.price <= +st.pmax) &&
+    (!st.smin || p.sqm >= +st.smin) &&
+    (!st.smax || p.sqm <= +st.smax) &&
+    (!st.beds || p.beds >= st.beds) &&
+    (!st.baths || p.baths >= st.baths) &&
+    (!st.year || (p.year && p.year >= +st.year)) &&
+    (!st.favOnly || favs.has(p.id));
+}
+function sortProps(list, sort){
+  const s = {
+    new:(a,b) => b.date.localeCompare(a.date),
+    pa:(a,b) => a.price - b.price,
+    pd:(a,b) => b.price - a.price,
+    sa:(a,b) => a.sqm - b.sqm,
+    sd:(a,b) => b.sqm - a.sqm,
+    ad:(a,b) => (a.auctionDate || '9999').localeCompare(b.auctionDate || '9999')
+  }[sort] || (() => 0);
+  return [...list].sort(s);
+}
+function stateFromQuery(q){
+  const st = newState();
+  if (['sale','rent','auction'].includes(q.get('deal'))) st.deal = q.get('deal');
+  for (const k of ['area','type','sub','pmin','pmax','smin','smax','year']) if (q.get(k)) st[k] = q.get(k);
+  for (const k of NUMERIC_SELECTS) if (+q.get(k)) st[k] = +q.get(k);
+  if (SORTS.includes(q.get('sort'))) st.sort = q.get('sort');
+  return st;
+}
+function queryFromState(st){
+  const q = new URLSearchParams({deal: st.deal || 'sale'});
+  for (const k of ['area','type','sub','pmin','pmax','smin','smax','beds','baths','year']) if (st[k]) q.set(k, st[k]);
+  if (st.sort !== 'new') q.set('sort', st.sort);
+  return q.toString();
+}
+
+
+/* =====================================================
+   ΧΑΡΤΗΣ: υπόβαθρο με αυτόματη εναλλακτική πηγή
+   ===================================================== */
+function addBaseLayer(map){
+  const sources = [
+    {url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', attr:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>', sub:'abcd'},
+    {url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attr:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', sub:'abc'}
+  ];
+  if (CONFIG.tileUrl) sources.unshift({url:CONFIG.tileUrl, attr:CONFIG.tileAttribution || '', sub:'abc'});
+  let i = 0, errors = 0, layer = null, warned = false;
+  const use = () => {
+    if (layer) map.removeLayer(layer);
+    const s = sources[i];
+    layer = L.tileLayer(s.url, {maxZoom:19, attribution:s.attr, subdomains:s.sub, referrerPolicy:'origin'});
+    layer.on('tileerror', () => {
+      if (++errors < 3) return;
+      errors = 0;
+      if (i < sources.length - 1){ i++; use(); }
+      else if (!warned){
+        warned = true;
+        const w = document.createElement('div');
+        w.className = 'map-warn';
+        w.innerHTML = 'Τα πλακίδια του χάρτη δεν φορτώνουν. Αν ανοίξατε το αρχείο απευθείας από τον υπολογιστή σας, ανεβάστε το site στο domain σας ή ανοίξτε το μέσω τοπικού server.';
+        map.getContainer().appendChild(w);
+      }
+    });
+    layer.addTo(map);
+  };
+  use();
+}

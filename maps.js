@@ -1,0 +1,133 @@
+/* =====================================================
+   ΧΑΡΤΗΣ: ενιαίο API για Google Maps (όταν υπάρχει κλειδί στο CONFIG.googleMapsKey)
+   και Leaflet (εφεδρικά, χωρίς κλειδί). Οι σελίδες καλούν μόνο το createMap().
+   ===================================================== */
+const loadScript = src => new Promise((res, rej) => {
+  const s = document.createElement('script'); s.src = src; s.async = true;
+  s.onload = res; s.onerror = () => rej(new Error('Δεν φορτώθηκε: ' + src));
+  document.head.appendChild(s);
+});
+const loadCss = href => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); };
+
+/* ---------- Google Maps ---------- */
+async function loadGoogle(){
+  if (!(window.google && google.maps && google.maps.importLibrary)){
+    await new Promise((res, rej) => {
+      window.__gmReady = res;
+      loadScript('https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(CONFIG.googleMapsKey) + '&v=weekly&language=el&region=GR&loading=async&callback=__gmReady').catch(rej);
+    });
+  }
+  await google.maps.importLibrary('maps');
+  await google.maps.importLibrary('marker');
+  if (!window.markerClusterer){
+    try { await loadScript('https://unpkg.com/@googlemaps/markerclusterer@2.5.3/dist/index.min.js'); } catch (e) { /* χωρίς ομαδοποίηση */ }
+  }
+}
+function googleAdapter(el, o){
+  const G = google.maps;
+  const map = new G.Map(el, {
+    center:{lat:o.center[0], lng:o.center[1]}, zoom:o.zoom, mapId:CONFIG.googleMapId || 'DEMO_MAP_ID',
+    mapTypeControl:false, streetViewControl:false, fullscreenControl:false, clickableIcons:false,
+    zoomControlOptions:{position:G.ControlPosition.RIGHT_BOTTOM}, gestureHandling:o.scroll === false ? 'cooperative' : 'greedy'
+  });
+  const info = new G.InfoWindow({maxWidth:260});
+  let markers = {}, clusterer = null, moveCb = null;
+  map.addListener('idle', () => moveCb && moveCb());
+  const clusterRender = ({count, position}) => {
+    const d = document.createElement('div'); d.className = 'gm-cluster'; d.textContent = count;
+    return new G.marker.AdvancedMarkerElement({position, content:d, zIndex:1000 + count});
+  };
+  return {
+    provider:'google',
+    onMove(cb){ moveCb = cb; },
+    setPins(list){
+      if (clusterer) clusterer.clearMarkers();
+      Object.values(markers).forEach(m => { m.map = null; });
+      markers = {};
+      info.close();
+      const arr = list.map(p => {
+        const box = document.createElement('div'); box.className = 'gm-pinbox'; box.innerHTML = p.pinHTML;
+        const m = new G.marker.AdvancedMarkerElement({position:{lat:p.lat, lng:p.lng}, content:box, title:p.title});
+        m.addListener('click', () => {
+          info.setContent('<div class="gm-popup">' + p.popupHTML + '</div>');
+          info.open({map, anchor:m});
+          p.onClick && p.onClick();
+        });
+        markers[p.id] = m; return m;
+      });
+      if (window.markerClusterer){
+        clusterer = clusterer || new markerClusterer.MarkerClusterer({map, markers:[], renderer:{render:clusterRender}});
+        clusterer.addMarkers(arr);
+      } else arr.forEach(m => { m.map = map; });
+    },
+    fit(points, opt = {}){
+      const maxZoom = opt.maxZoom || 14;
+      if (!points.length){ map.setCenter({lat:o.center[0], lng:o.center[1]}); map.setZoom(o.zoom); return; }
+      if (points.length === 1){ map.setCenter({lat:points[0][0], lng:points[0][1]}); map.setZoom(maxZoom); return; }
+      const b = new G.LatLngBounds(); points.forEach(([la, ln]) => b.extend({lat:la, lng:ln}));
+      map.fitBounds(b, opt.padding || 50);
+      G.event.addListenerOnce(map, 'idle', () => { if (map.getZoom() > maxZoom) map.setZoom(maxZoom); });
+    },
+    setView(c, z){ map.setCenter({lat:c[0], lng:c[1]}); map.setZoom(z); },
+    contains(la, ln){ const b = map.getBounds(); return !b || b.contains({lat:la, lng:ln}); },
+    resize(){ G.event.trigger(map, 'resize'); },
+    highlight(id, on){ const m = markers[id], pin = m && m.content && m.content.querySelector('.pin'); if (pin) pin.classList.toggle('hl', on); },
+    circle(la, ln, r, color){ new G.Circle({map, center:{lat:la, lng:ln}, radius:r, strokeColor:color, strokeWeight:2, fillColor:color, fillOpacity:.25}); },
+    marker(la, ln){ new G.marker.AdvancedMarkerElement({map, position:{lat:la, lng:ln}}); }
+  };
+}
+
+/* ---------- Leaflet (εφεδρικό) ---------- */
+async function loadLeaflet(){
+  if (typeof L === 'undefined'){
+    loadCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css');
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js');
+  }
+  if (!L.markerClusterGroup){
+    loadCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css');
+    loadCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css');
+    try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js'); } catch (e) { /* χωρίς ομαδοποίηση */ }
+  }
+}
+function leafletAdapter(el, o){
+  const map = L.map(el, {scrollWheelZoom:o.scroll !== false, zoomControl:false}).setView(o.center, o.zoom);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  addBaseLayer(map);
+  const layer = L.markerClusterGroup ? L.markerClusterGroup({showCoverageOnHover:false, maxClusterRadius:45}) : L.layerGroup();
+  map.addLayer(layer);
+  if (o.scroll === false){ map.on('focus', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable()); }
+  let pins = {};
+  return {
+    provider:'leaflet',
+    onMove(cb){ map.on('moveend', cb); },
+    setPins(list){
+      layer.clearLayers(); pins = {};
+      list.forEach(p => {
+        const icon = L.divIcon({className:'pin-wrap', html:p.pinHTML, iconSize:[0, 0]});
+        const m = L.marker([p.lat, p.lng], {icon, title:p.title, riseOnHover:true});
+        m.bindPopup(p.popupHTML, {maxWidth:260, autoPanPadding:[30, 30]});
+        m.on('click', () => p.onClick && p.onClick());
+        layer.addLayer(m); pins[p.id] = m;
+      });
+    },
+    fit(points, opt = {}){
+      map.invalidateSize();
+      if (points.length) map.fitBounds(points, {padding:[opt.padding || 50, opt.padding || 50], maxZoom:opt.maxZoom || 14, animate:false});
+      else map.setView(o.center, o.zoom, {animate:false});
+    },
+    setView(c, z){ map.setView(c, z); },
+    contains(la, ln){ return map.getBounds().contains([la, ln]); },
+    resize(){ map.invalidateSize(); },
+    highlight(id, on){ const m = pins[id], el2 = m && m.getElement && m.getElement(), pin = el2 && el2.querySelector('.pin'); if (pin) pin.classList.toggle('hl', on); },
+    circle(la, ln, r, color){ L.circle([la, ln], {radius:r, color, fillColor:color, fillOpacity:.25, weight:2}).addTo(map); },
+    marker(la, ln){ L.marker([la, ln]).addTo(map); }
+  };
+}
+
+/* createMap(στοιχείο, {center:[lat,lng], zoom, scroll:false}) -> Promise<χάρτης | null> */
+async function createMap(el, o){
+  if (CONFIG.googleMapsKey){
+    try { await loadGoogle(); return googleAdapter(el, o); } catch (e) { console.warn('Google Maps: εφεδρικός χάρτης', e); }
+  }
+  try { await loadLeaflet(); return leafletAdapter(el, o); } catch (e) { console.warn(e); return null; }
+}

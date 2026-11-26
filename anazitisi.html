@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Αναζήτηση ακινήτων | Realteg Real Estate</title>
+<meta name="description" content="Αναζήτηση ακινήτων προς πώληση, ενοικίαση και πλειστηριασμό της Realteg Real Estate, με λίστα και διαδραστικό χάρτη.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap&subset=greek" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="results-page" data-page="results">
+
+<header id="siteHeader"></header>
+
+<div class="toolbar">
+  <div class="toolbar-in" id="searchMount"></div>
+</div>
+
+<div class="split" id="split" data-mobile="list">
+  <section class="list-pane" id="listPane" aria-label="Αποτελέσματα αναζήτησης">
+    <div class="list-head">
+      <div class="list-head-row">
+        <div class="lh-title"><h1 id="listTitle">Ακίνητα προς πώληση</h1><span id="count" aria-live="polite"></span><button type="button" class="sub-chip" id="subChip" hidden></button></div>
+        <span class="right">
+          <div class="sort-wrap">
+            <button type="button" class="btn btn-ghost btn-sm" id="sortBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sortPop">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
+              Ταξινόμηση <span class="dot" id="sortDot" hidden></span>
+            </button>
+            <div class="sort-pop" id="sortPop" role="radiogroup" aria-label="Ταξινόμηση" hidden>
+              <label class="rad"><input type="radio" name="sort" value="pa"><span>Τιμή (χαμηλή προς υψηλή)</span></label>
+              <label class="rad"><input type="radio" name="sort" value="pd"><span>Τιμή (υψηλή προς χαμηλή)</span></label>
+              <label class="rad"><input type="radio" name="sort" value="sa"><span>Μέγεθος (χαμηλό προς υψηλό)</span></label>
+              <label class="rad"><input type="radio" name="sort" value="sd"><span>Μέγεθος (υψηλό προς χαμηλό)</span></label>
+              <label class="rad" id="radAuction" hidden><input type="radio" name="sort" value="ad"><span>Ημερομηνία πλειστηριασμού</span></label>
+              <button type="button" class="linkbtn" id="sortClear">Καθαρισμός ταξινόμησης</button>
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="favOnly" aria-pressed="false">♥ Αγαπημένα (<span id="favCount">0</span>)</button>
+        </span>
+      </div>
+    </div>
+    <div class="notice" id="auctionNote" hidden>Η τιμή που βλέπετε είναι η <b>τιμή εκκίνησης</b>. Ελέγχουμε φάκελο, τίτλους και βάρη πριν τη συμμετοχή σας. <a href="index.html#epikoinonia" style="color:var(--blue);font-weight:600">Επικοινωνία</a></div>
+    <div class="grid2" id="grid"></div>
+  </section>
+
+  <section class="map-pane" aria-label="Χάρτης ακινήτων">
+    <div id="map" role="region" aria-label="Διαδραστικός χάρτης ακινήτων"></div>
+    <button type="button" class="explore-btn" id="exploreBtn">‹ Εξερεύνησε το χάρτη</button>
+    <label class="chk map-search"><input type="checkbox" id="moveSearch" checked> Αναζήτηση κατά την πλοήγηση</label>
+  </section>
+</div>
+
+<button class="mob-toggle btn btn-primary" id="mobToggle" type="button">Χάρτης</button>
+
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script src="maps.js"></script>
+<script>
+injectChrome();
+$('#searchMount').innerHTML = searchFormHTML({compact:true});
+
+const st = stateFromQuery(new URLSearchParams(location.search));
+let map = null;
+const moveBox = $('#moveSearch');
+
+/* ---------- δεδομένα ---------- */
+const baseList = () => sortProps(PROPERTIES.filter(p => matchesProp(p, st)), st.sort);
+function visibleList(){
+  const l = baseList();
+  /* στο κινητό, όταν ο χάρτης είναι κρυμμένος, δεν φιλτράρουμε με βάση τα όρια του */
+  if (!map || !moveBox.checked || !$('#map').offsetParent) return l;
+  return l.filter(p => !(p.lat && p.lng) || map.contains(p.lat, p.lng));
+}
+
+/* ---------- χάρτης ---------- */
+async function initMap(){
+  const m = await createMap($('#map'), {center:CONFIG.mapCenter, zoom:10});
+  if (!m){
+    $('#map').innerHTML = '<div class="empty" style="margin:20px">Ο χάρτης δεν φορτώθηκε. Ελέγξτε τη σύνδεσή σας στο internet και ανανεώστε τη σελίδα.</div>';
+    moveBox.checked = false; moveBox.disabled = true;
+    return;
+  }
+  map = m;
+  map.onMove(() => { if (moveBox.checked) renderList(); });
+  window.addEventListener('resize', () => map.resize());
+  renderMap(true); renderList();
+}
+function popupHTML(p){
+  return `<div class="pop-thumb">${thumb(p)}</div><div class="pop-body">
+    ${priceBlock(p)}
+    ${ppsqmText(p) ? `<div class="ppsqm">${ppsqmText(p)}</div>` : ''}
+    <div class="t">${esc(p.title)}</div>
+    <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)} · ${p.sqm} τ.μ.</div>
+    ${p.deal === 'auction' && p.auctionDate ? `<div class="auction-line">Πλειστηριασμός: ${fmtDate(p.auctionDate)}</div>` : ''}
+    <a class="btn btn-blue btn-sm" href="${propUrl(p)}" target="_blank" rel="noopener">Δείτε το ακίνητο</a></div>`;
+}
+function flashCard(id){
+  const c = $(`.card[data-id="${CSS.escape(id)}"]`);
+  if (!c) return;
+  c.scrollIntoView({block:'nearest', behavior:'smooth'});
+  c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600);
+}
+function highlight(id, on){ if (map) map.highlight(id, on); }
+/* fit = true όταν αλλάζουν τα φίλτρα (ο χάρτης προσαρμόζεται στα αποτελέσματα) */
+function renderMap(fit){
+  if (!map) return;
+  const placed = baseList().filter(p => p.lat && p.lng);
+  map.setPins(placed.map(p => ({id:p.id, lat:p.lat, lng:p.lng, title:p.title,
+    pinHTML:`<span class="pin ${p.deal}">${esc(pinLabel(p))}</span>`, popupHTML:popupHTML(p), onClick:() => flashCard(p.id)})));
+  if (fit){ map.resize(); map.fit(placed.map(p => [p.lat, p.lng]), {padding:50, maxZoom:14}); }
+}
+
+/* ---------- λίστα ---------- */
+function renderList(){
+  const all = baseList(), list = visibleList();
+  requestAnimationFrame(fitCards);
+  const n = list.length, word = n === 1 ? 'ακίνητο' : 'ακίνητα';
+  $('#count').textContent = moveBox.checked && map && all.length !== n ? `${n} από ${all.length} ακίνητα στην περιοχή του χάρτη` : (n === 1 ? '1 ακίνητο βρέθηκε' : `${n} ακίνητα βρέθηκαν`);
+  $('#favCount').textContent = favs.size;
+  $('#favOnly').setAttribute('aria-pressed', st.favOnly);
+  if (n){
+    $('#grid').innerHTML = list.map(cardCompactHTML).join('');
+  } else if (all.length && moveBox.checked){
+    $('#grid').innerHTML = '<div class="empty" style="grid-column:1/-1"><h3>Κανένα ακίνητο σε αυτή την περιοχή</h3><p>Μετακινήστε ή αλλάξτε το ζουμ του χάρτη.</p><button class="btn btn-blue btn-sm" id="showAll" type="button">Εμφάνιση όλων στον χάρτη</button></div>';
+  } else {
+    $('#grid').innerHTML = '<div class="empty" style="grid-column:1/-1"><h3>Δεν βρέθηκαν ακίνητα</h3><p>Δοκιμάστε να αλλάξετε τα φίλτρα ή <a href="index.html#zitiste" style="color:var(--blue)">πείτε μας τι ψάχνετε</a> και θα σας ειδοποιήσουμε.</p></div>';
+  }
+}
+
+
+/* το ύψος των καρτών προσαρμόζεται ώστε να φαίνονται πάντα 3 σειρές (6 ακίνητα) χωρίς scroll */
+function fitCards(){
+  const pane = $('#listPane');
+  if (innerWidth <= 1100){ pane.style.removeProperty('--card-h'); return; }
+  const note = $('#auctionNote');
+  const used = $('.list-head').offsetHeight + (note.hidden ? 0 : note.offsetHeight + 12) + 14 + 20 + 24;
+  const h = Math.max(140, Math.min(300, Math.floor((pane.clientHeight - used) / 3)));
+  pane.style.setProperty('--card-h', h + 'px');
+}
+window.addEventListener('resize', fitCards);
+
+function writeUrl(){ try { history.replaceState(null, '', '?' + queryFromState(st)); } catch(e){} }
+
+function refresh(){
+  syncSearchUI(st);
+  document.title = `${DEALS[st.deal].label}: ακίνητα | Realteg Real Estate`;
+  $('#listTitle').textContent = {sale:'Ακίνητα προς πώληση', auction:'Ακίνητα σε πλειστηριασμό', rent:'Ακίνητα προς ενοικίαση'}[st.deal];
+  const chip = $('#subChip');
+  if (st.sub){ chip.hidden = false; chip.textContent = st.sub + ' ✕'; chip.setAttribute('aria-label', 'Αφαίρεση φίλτρου ' + st.sub); } else chip.hidden = true;
+  writeUrl();
+  $('#auctionNote').hidden = st.deal !== 'auction';
+  if (st.sort === 'ad' && st.deal !== 'auction') st.sort = 'new';
+  syncSort();
+  fitCards();
+  $$('#nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === `anazitisi.html?deal=${st.deal}`));
+  renderMap(true);
+  renderList();
+  $('#listPane').scrollTop = 0;
+}
+
+/* ---------- συνδέσεις ---------- */
+initSearch(st, { onChange: refresh });
+/* ταξινόμηση: λίστα με επιλογές (radio) */
+const sortBtn = $('#sortBtn'), sortPop = $('#sortPop');
+function syncSort(){
+  $$('#sortPop input[name="sort"]').forEach(r => r.checked = r.value === st.sort);
+  $('#radAuction').hidden = st.deal !== 'auction';
+  $('#sortDot').hidden = st.sort === 'new';
+}
+const closeSort = () => { sortPop.hidden = true; sortBtn.setAttribute('aria-expanded', 'false'); };
+sortBtn.onclick = e => { e.stopPropagation(); const open = sortPop.hidden; sortPop.hidden = !open; sortBtn.setAttribute('aria-expanded', open); };
+sortPop.addEventListener('click', e => e.stopPropagation());
+sortPop.addEventListener('change', e => { st.sort = e.target.value; syncSort(); writeUrl(); renderList(); closeSort(); });
+$('#sortClear').onclick = () => { st.sort = 'new'; syncSort(); writeUrl(); renderList(); closeSort(); };
+document.addEventListener('click', closeSort);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSort(); });
+$('#favOnly').onclick = () => { st.favOnly = !st.favOnly; refresh(); };
+$('#subChip').onclick = () => { st.sub = ''; refresh(); };
+moveBox.onchange = () => renderList();
+$('#grid').addEventListener('click', e => { if (e.target.id === 'showAll'){ moveBox.checked = false; renderList(); } });
+bindFavs($('#grid'), renderList);
+$('#grid').addEventListener('mouseover', e => { const c = e.target.closest('.card'); if (c) highlight(c.dataset.id, true); });
+$('#grid').addEventListener('mouseout', e => { const c = e.target.closest('.card'); if (c) highlight(c.dataset.id, false); });
+$('#exploreBtn').onclick = () => {
+  const on = $('#split').classList.toggle('explore');
+  $('#exploreBtn').textContent = on ? 'Εμφάνιση λίστας ›' : '‹ Εξερεύνησε το χάρτη';
+  if (map) setTimeout(() => map.resize(), 0);
+};
+$('#mobToggle').onclick = () => {
+  const s = $('#split'), toMap = s.dataset.mobile === 'list';
+  s.dataset.mobile = toMap ? 'map' : 'list';
+  $('#mobToggle').textContent = toMap ? 'Λίστα' : 'Χάρτης';
+  if (toMap && map) setTimeout(() => { map.resize(); renderMap(true); renderList(); }, 0);
+};
+
+initMap();
+refresh();
+</script>
+</body>
+</html>

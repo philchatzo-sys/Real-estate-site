@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ακίνητο | Realteg Real Estate</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap&subset=greek" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header id="siteHeader"></header>
+
+<main>
+  <div class="wrap">
+    <div class="crumbs"><a href="anazitisi.html?deal=sale" id="backLink">← Όλα τα ακίνητα</a></div>
+    <div id="prop"></div>
+    <div id="similar"></div>
+  </div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="data.js"></script>
+<script src="common.js"></script>
+<script src="maps.js"></script>
+<script>
+injectChrome();
+
+const id = new URLSearchParams(location.search).get('id');
+const p = PROPERTIES.find(x => x.id === id);
+const root = $('#prop');
+
+if (!p){
+  document.title = 'Το ακίνητο δεν βρέθηκε | Realteg Real Estate';
+  root.innerHTML = '<div class="empty" style="margin:30px 0"><h2>Το ακίνητο δεν βρέθηκε</h2><p>Μπορεί να έχει πουληθεί ή να αφαιρέθηκε η αγγελία.</p><a class="btn btn-blue" href="anazitisi.html?deal=sale">Δείτε όλα τα ακίνητα</a></div>';
+} else {
+  document.title = `${p.title}, ${p.area} | Realteg Real Estate`;
+  $('#backLink').href = `anazitisi.html?deal=${p.deal}`;
+  $('#backLink').textContent = '← ' + DEALS[p.deal].label + ': όλα τα ακίνητα';
+
+  const ppsqm = p.sqm > 0 && p.deal !== 'rent' ? Math.round(p.price / p.sqm) : null;
+  const ppsqmLabel = p.deal === 'auction' ? 'Τιμή εκκίνησης ανά τ.μ.' : (p.deal === 'rent' ? 'Μίσθωμα ανά τ.μ.' : 'Τιμή ανά τ.μ.');
+  const spec = [
+    ['Κωδικός', p.id], ['Κατηγορία', DEALS[p.deal].label], ['Τύπος', typeLabel(p)], ['Περιοχή', p.area], ['Επιφάνεια', p.sqm + ' τ.μ.'], ppsqm ? [ppsqmLabel, eur(ppsqm) + '/τ.μ.' + (p.deal === 'rent' ? ' τον μήνα' : '')] : null,
+    p.beds ? ['Υπνοδωμάτια', p.beds] : null, p.baths ? ['Μπάνια', p.baths] : null,
+    p.floor && p.floor !== '-' ? ['Όροφος', p.floor] : null, p.year ? ['Έτος κατασκευής', p.year] : null,
+    p.energy && p.energy !== '-' ? ['Ενεργειακή κλάση', p.energy] : null
+  ].filter(Boolean).map(([k, v]) => `<div><b>${k}</b>${esc(v)}</div>`).join('');
+
+  let auction = '';
+  if (p.deal === 'auction' && p.auctionDate){
+    const d = daysUntil(p.auctionDate);
+    const when = d > 1 ? `σε ${d} ημέρες` : d === 1 ? 'αύριο' : d === 0 ? 'σήμερα' : 'έχει ήδη διεξαχθεί';
+    auction = `<div class="auction-box"><h3>Πλειστηριασμός: ${fmtDate(p.auctionDate)} (${when})</h3>
+      <p>Η τιμή εκκίνησης είναι <b>${eur(p.price)}</b>. Πριν συμμετάσχετε, ζητήστε από εμάς έλεγχο του φακέλου, των τίτλων και των βαρών του ακινήτου.</p></div>`;
+  }
+
+  const imgs = p.images && p.images.length ? p.images : [];
+  const thumbs = imgs.length > 1 ? `<div class="thumbs">${imgs.map((u, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}" aria-label="Φωτογραφία ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
+
+  root.innerHTML = `<div class="prop">
+    <div>
+      <div class="gallery"><div class="thumb main" id="mainImg">${thumb(p)}<span class="tag ${p.deal}">${DEALS[p.deal].label}</span>${CONFIG.showDemoFlag ? '<span class="demo-flag">Δείγμα</span>' : ''}</div>${thumbs}</div>
+      <h1>${esc(p.title)}</h1>
+      <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)}</div>
+      <div style="margin-top:10px">${priceBlock(p)}${ppsqm ? `<div class="loc" style="margin-top:2px">${eur(ppsqm)}/τ.μ.${p.deal === 'rent' ? ' τον μήνα' : ''}</div>` : ''}</div>
+      ${auction}
+      <div class="spec">${spec}</div>
+      <h2 style="font-size:1.3rem">Περιγραφή</h2>
+      <p>${esc(p.desc)}</p>
+      ${p.lat && p.lng ? `<h2 style="font-size:1.3rem;margin-top:24px">Τοποθεσία</h2><div id="propMap" role="region" aria-label="Χάρτης τοποθεσίας"></div>
+        <p class="form-note" style="margin-top:8px">${CONFIG.exactPinOnPropertyPage ? '' : 'Η ένδειξη είναι ενδεικτική. Την ακριβή διεύθυνση θα την μάθετε κατά τη συνεννόηση για επίσκεψη.'}</p>` : ''}
+      <p class="form-note" style="margin-top:12px">Οι τιμές και τα στοιχεία είναι ενδεικτικά και μπορεί να αλλάξουν χωρίς προειδοποίηση.</p>
+    </div>
+    <aside class="side">
+      <h3 style="margin:0">Ενδιαφέρεστε για αυτό το ακίνητο;</h3>
+      <form data-subject="Ενδιαφέρον για ακίνητο ${esc(p.id)}">
+        <input type="text" name="name" placeholder="Ονοματεπώνυμο" required aria-label="Ονοματεπώνυμο">
+        <input type="tel" name="phone" placeholder="Τηλέφωνο" required aria-label="Τηλέφωνο">
+        <input type="email" name="email" placeholder="Email" aria-label="Email">
+        <textarea name="message" aria-label="Μήνυμα">Θα ήθελα περισσότερες πληροφορίες για το ακίνητο ${esc(p.id)} (${esc(p.title)}, ${esc(p.area)}).</textarea>
+        <button class="btn btn-primary" type="submit">Αποστολή</button>
+        <p class="form-note"></p>
+      </form>
+      ${allPhones().map(n => `<a class="btn btn-ghost" href="${telHref(n)}">Κλήση: ${esc(n)}</a>`).join('')}
+      ${CONFIG.whatsapp ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Ενδιαφέρομαι για το ακίνητο ' + p.id)}">WhatsApp</a>` : ''}
+    </aside>
+  </div>`;
+  bindForms(root);
+
+  $$('.thumbs button').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i;
+    $('#mainImg').innerHTML = thumb(p, i) + `<span class="tag ${p.deal}">${DEALS[p.deal].label}</span>`;
+    $$('.thumbs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+
+  /* μικρός χάρτης ακινήτου */
+  if (p.lat && p.lng){
+    createMap($('#propMap'), {center:[p.lat, p.lng], zoom:CONFIG.exactPinOnPropertyPage ? 16 : 15, scroll:false}).then(m => {
+      if (!m){ $('#propMap').innerHTML = '<div class="empty" style="margin:20px">Ο χάρτης δεν φορτώθηκε.</div>'; return; }
+      const color = {sale:'#0077c8', rent:'#f26b0f', auction:'#ffb000'}[p.deal];
+      if (CONFIG.exactPinOnPropertyPage) m.marker(p.lat, p.lng); else m.circle(p.lat, p.lng, 300, color);
+    });
+  }
+
+  /* παρόμοια ακίνητα */
+  const sim = PROPERTIES.filter(x => x.id !== p.id && x.deal === p.deal && (x.area === p.area || x.type === p.type)).slice(0, 3);
+  if (sim.length){
+    $('#similar').innerHTML = `<section class="similar"><h2>Παρόμοια ακίνητα</h2><div class="grid" id="simGrid">${sim.map(cardHTML).join('')}</div></section>`;
+    bindFavs($('#simGrid'), () => { $('#simGrid').innerHTML = sim.map(cardHTML).join(''); });
+  }
+}
+</script>
+</body>
+</html>
