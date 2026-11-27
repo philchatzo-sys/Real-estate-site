@@ -124,10 +124,13 @@ function bindForms(root){
       const data = Object.fromEntries(new FormData(f).entries());
       const note = $('.form-note', f);
       const subject = f.dataset.subject;
-      if (CONFIG.formEndpoint){
+      const w3 = CONFIG.web3formsKey, endpoint = w3 ? 'https://api.web3forms.com/submit' : CONFIG.formEndpoint;
+      if (endpoint){
         try {
-          const r = await fetch(CONFIG.formEndpoint, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify({subject, ...data})});
-          if (!r.ok) throw new Error();
+          const payload = w3 ? {access_key:w3, subject:'Realteg: ' + subject, from_name:data.name || 'Επισκέπτης ιστοσελίδας', ...data} : {subject, ...data};
+          const r = await fetch(endpoint, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify(payload)});
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || j.success === false) throw new Error();
           f.reset(); note.className = 'form-note ok'; note.textContent = 'Το μήνυμά σας εστάλη. Θα επικοινωνήσουμε σύντομα.';
         } catch(err){
           note.className = 'form-note'; note.textContent = 'Η αποστολή απέτυχε. Καλέστε μας στο ' + CONFIG.phone + ' ή δοκιμάστε ξανά.';
