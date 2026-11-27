@@ -11,6 +11,7 @@ const CONFIG = {
   address: 'Αγίου Δημητρίου 27, Σπάτα, ΤΚ 19004',
   hours: 'Δευτέρα έως Παρασκευή, 09:00 έως 18:00',
   whatsapp: '',                         // π.χ. '306900000000' (χωρίς +)
+  web3formsKey: '70bed8be-eabe-4139-b707-5c5aad68e038',                     // κλειδί Web3Forms (δωρεάν, web3forms.com): οι φόρμες στέλνονται στο email σας. Κενό = χρησιμοποιείται το formEndpoint ή το email του επισκέπτη
   formEndpoint: '',                     // URL υπηρεσίας φορμών (π.χ. Formspree). Κενό = ανοίγει το email του επισκέπτη
   showDemoFlag: true,                   // βάλτε false όταν μπουν τα πραγματικά ακίνητα
   googleMapsKey: '',                    // κλειδί Google Maps (Maps JavaScript API). Κενό = εφεδρικός χάρτης Leaflet
