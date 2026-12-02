@@ -16,7 +16,13 @@
 <header id="siteHeader"></header>
 
 <main id="top">
-<section class="hero hs-hero">
+<section class="hero hs-hero" id="hero">
+  <div class="hero-art" aria-hidden="true">
+    <div class="hero-photo" id="heroPhoto"></div>
+    <div class="hero-shade"></div>
+    <div class="hero-pattern"></div>
+    <div class="hero-rings"></div>
+  </div>
   <div class="wrap">
     <div class="hs-head">
       <h1>Το σπίτι ή ο χώρος που ψάχνετε, με ανθρώπους που τον γνωρίζουν.</h1>
@@ -208,9 +214,15 @@
 <footer id="siteFooter"></footer>
 
 <script src="data.js"></script>
+<script src="/ilist.js"></script>
 <script src="common.js"></script>
 <script>
 injectChrome();
+if (CONFIG.heroImage){
+  const img = new Image();
+  img.onload = () => { $('#heroPhoto').style.backgroundImage = 'url("' + CONFIG.heroImage + '")'; $('#hero').classList.add('has-photo'); };
+  img.src = CONFIG.heroImage;
+}
 const st = newState();
 st.type = 'Κατοικία';
 const HERO_TYPES = [
