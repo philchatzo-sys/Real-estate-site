@@ -65,7 +65,7 @@ if (!p){
 
   root.innerHTML = `<div class="prop">
     <div>
-      <div class="gallery"><div class="thumb main" id="mainImg">${thumb(p)}<span class="tag ${p.deal}">${DEALS[p.deal].label}</span>${CONFIG.showDemoFlag ? '<span class="demo-flag">Δείγμα</span>' : ''}</div>${thumbs}</div>
+      <div class="gallery"><div class="thumb main sl-always" id="mainImg" data-id="${esc(p.id)}">${thumb(p)}${slideBtns(p)}<span class="tag ${p.deal}">${DEALS[p.deal].label}</span>${CONFIG.showDemoFlag ? '<span class="demo-flag">Δείγμα</span>' : ''}</div>${thumbs}</div>
       <h1>${esc(p.title)}</h1>
       <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)}</div>
       <div style="margin-top:10px">${priceBlock(p)}${ppsqm ? `<div class="loc" style="margin-top:2px">${eur(ppsqm)}/τ.μ.${p.deal === 'rent' ? ' τον μήνα' : ''}</div>` : ''}</div>
@@ -93,10 +93,29 @@ if (!p){
   </div>`;
   bindForms(root);
 
-  $$('.thumbs button').forEach(b => b.onclick = () => {
-    const i = +b.dataset.i;
-    $('#mainImg').innerHTML = thumb(p, i) + `<span class="tag ${p.deal}">${DEALS[p.deal].label}</span>`;
-    $$('.thumbs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  /* slider: βέλη, μικρογραφίες, swipe και πλήκτρα ← → */
+  const gal = imgs;
+  let cur = 0;
+  const setImg = i => {
+    if (!gal.length) return;
+    cur = (i + gal.length) % gal.length;
+    const im = $('#mainImg img'); if (im) im.src = gal[cur];
+    const ct = $('#mainImg .sl-count'); if (ct) ct.textContent = (cur + 1) + '/' + gal.length;
+    $$('.thumbs button').forEach((x, k) => x.setAttribute('aria-pressed', k === cur));
+    const t = $$('.thumbs button')[cur]; if (t && t.scrollIntoView) t.scrollIntoView({block:'nearest', inline:'center', behavior:'smooth'});
+    new Image().src = gal[(cur + 1) % gal.length];
+  };
+  $$('.thumbs button').forEach(b => b.onclick = () => setImg(+b.dataset.i));
+  $$('#mainImg .sl-btn').forEach(b => b.onclick = e => { e.preventDefault(); setImg(cur + (+b.dataset.dir)); });
+  let tx = null;
+  $('#mainImg').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive:true});
+  $('#mainImg').addEventListener('touchend', e => {
+    if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null;
+    if (Math.abs(dx) > 40) setImg(cur + (dx < 0 ? 1 : -1));
+  });
+  document.addEventListener('keydown', e => {
+    if (/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) return;
+    if (e.key === 'ArrowRight') setImg(cur + 1); else if (e.key === 'ArrowLeft') setImg(cur - 1);
   });
 
   /* μικρός χάρτης ακινήτου */

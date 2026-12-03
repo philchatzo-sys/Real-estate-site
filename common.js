@@ -161,7 +161,7 @@ function cardHTML(p){
   const bl = bedsLabel(p);
   const auctionLine = p.deal === 'auction' && p.auctionDate ? `<div class="auction-line">Πλειστηριασμός: ${fmtDate(p.auctionDate)}</div>` : '';
   return `<article class="card" data-id="${esc(p.id)}">
-    <div class="thumb">${thumb(p)}
+    <div class="thumb">${thumb(p)}${slideBtns(p)}
       <span class="tag ${p.deal}">${DEALS[p.deal].label}</span>
       ${CONFIG.showDemoFlag ? '<span class="demo-flag">Δείγμα</span>' : ''}
       <button class="fav" data-fav="${esc(p.id)}" aria-pressed="${favs.has(p.id)}" aria-label="Προσθήκη στα αγαπημένα">${favs.has(p.id) ? '♥' : '♡'}</button>
@@ -188,6 +188,7 @@ function cardCompactHTML(p){
   return `<article class="card ocard" data-id="${esc(p.id)}">
     <div class="thumb">${thumb(p)}</div>
     <div class="shade"></div>
+    ${slideBtns(p)}
     ${badge}
     <button class="fav" data-fav="${esc(p.id)}" aria-pressed="${favs.has(p.id)}" aria-label="Προσθήκη στα αγαπημένα">${favs.has(p.id) ? '♥' : '♡'}</button>
     <div class="ocard-text">
@@ -197,12 +198,33 @@ function cardCompactHTML(p){
     <a class="card-link cover" href="${propUrl(p)}" target="_blank" rel="noopener" title="${esc(p.title)}" aria-label="${esc(p.title + ', ' + line)} (ανοίγει σε νέο tab)"></a>
   </article>`;
 }
+/* ---------- slider φωτογραφιών ---------- */
+const SLIDE_MAX = 12;
+const slideBtns = p => (p.images && p.images.length > 1)
+  ? `<button type="button" class="sl-btn sl-prev" data-dir="-1" aria-label="Προηγούμενη φωτογραφία">‹</button><button type="button" class="sl-btn sl-next" data-dir="1" aria-label="Επόμενη φωτογραφία">›</button><span class="sl-count">1/${Math.min(p.images.length, SLIDE_MAX)}</span>`
+  : '';
+function bindSliders(container){
+  container.addEventListener('click', e => {
+    const b = e.target.closest('.sl-btn');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const card = b.closest('[data-id]'); if (!card) return;
+    const p = PROPERTIES.find(x => String(x.id) === card.dataset.id); if (!p || !p.images) return;
+    const imgs = p.images.slice(0, SLIDE_MAX), n = imgs.length;
+    const i = ((+card.dataset.si || 0) + (+b.dataset.dir) + n) % n;
+    card.dataset.si = i;
+    const im = card.querySelector('.thumb img'); if (im) im.src = imgs[i];
+    const ct = card.querySelector('.sl-count'); if (ct) ct.textContent = (i + 1) + '/' + n;
+    new Image().src = imgs[(i + 1) % n];
+  });
+}
 function bindFavs(container, rerender){
   container.addEventListener('click', e => {
     const f = e.target.closest('[data-fav]');
     if (!f) return;
     const id = f.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); rerender();
   });
+  bindSliders(container);
 }
 
 /* Κάθε σελίδα καλεί injectChrome() μόλις φορτώσει */
