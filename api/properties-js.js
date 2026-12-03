@@ -130,8 +130,28 @@ const AREA_EL = {
   'vilia':'Βίλια','kineta':'Κινέτα','loutraki':'Λουτράκι','corinth':'Κόρινθος','nafplio':'Ναύπλιο','kalamaki':'Καλαμάκι','agios kosmas':'Άγιος Κοσμάς','trachones':'Τράχωνες','pikrodafni':'Πικροδάφνη',
   'ano voula':'Άνω Βούλα','megali vrysi':'Μεγάλη Βρύση','kopanas':'Κοπανάς','koropi attikis':'Κορωπί','ag. stefanos':'Άγιος Στέφανος','agioi anargyroi':'Άγιοι Ανάργυροι','nea chalkidona':'Νέα Χαλκηδόνα'
 };
+
+Object.assign(AREA_EL, {
+  'Kalivia Thorikou':'Καλύβια Θορικού','Neos Kosmos':'Νέος Κόσμος','Petroupoli':'Πετρούπολη','Artemida (Loutsa)':'Αρτέμιδα (Λούτσα)','Center - Port':'Κέντρο - Λιμάνι',
+  'Thermos':'Θέρμο','Aspropirgos':'Ασπρόπυργος','Diakopto':'Διακοπτό','Tamines':'Ταμύνες','Nilea':'Νηλέα','Petralona':'Πετράλωνα','Exarchia - Neapoli':'Εξάρχεια - Νεάπολη',
+  'Gargalianoi':'Γαργαλιάνοι','Stira':'Στύρα','Historic Center':'Ιστορικό Κέντρο','Iraklio':'Ηράκλειο','Anoixi':'Άνοιξη','Nea Philadelfia':'Νέα Φιλαδέλφεια','Kranidi':'Κρανίδι',
+  'Ampelokipoi - Pentagon':'Αμπελόκηποι - Πεντάγωνο','Kallipoli - Freattida':'Καλλίπολη - Φρεαττύδα','Magoula':'Μαγούλα','Naxos':'Νάξος','Mallia':'Μάλια','Neo Psychiko':'Νέο Ψυχικό',
+  'Echedoros':'Εχέδωρος','Thermi':'Θέρμη','Dytikis Achaias':'Δυτική Αχαΐα','Evosmos':'Εύοσμος','Ierapetra':'Ιεράπετρα','Lamia':'Λαμία','Gazi - Metaxourgio - Votanikos':'Γκάζι - Μεταξουργείο - Βοτανικός',
+  'Center':'Κέντρο','Agios Ioannis':'Άγιος Ιωάννης','Panorama':'Πανόραμα','Port':'Λιμάνι','Akti Nireos':'Άκτη Νηρέως','Agia Anna':'Αγία Άννα','Neapoli Exarcheion':'Νεάπολη Εξαρχείων',
+  'Panagia':'Παναγία','Plaka':'Πλάκα','Nea Zoi':'Νέα Ζωή','Agios Nikolaos':'Άγιος Νικόλαος','Prasinos Lofos':'Πράσινος Λόφος','Agios Aimilianos':'Άγιος Αιμιλιανός',
+  'Elinoroson':'Ελληνορώσων','Anthoupoli':'Ανθούπολη','Alyki':'Αλυκή','Patima':'Πάτημα','Neo Risio':'Νέο Ρύσιο'
+});
+const areaKey = t => norm(t).replace(/[^a-z0-9. ]/g, ' ').replace(/\s+/g, ' ').trim();
+const AREA_N = {}; Object.keys(AREA_EL).forEach(k => { AREA_N[areaKey(k)] = AREA_EL[k]; });
+
+/* περιοχές που ανήκουν σε άλλη: τις μετατρέπουμε σε περιοχή (και υποπεριοχή) */
+const PLACE_FIX = { 'imeros pefkos': ['Σπάτα', ''], 'giourgia': ['Αρτέμιδα', ''], 'chamolia': ['Μαρκόπουλο', 'Χαμολιά'], 'vivlos': ['Νάξος', 'Βίβλος'] };
+function placeOf(p) {
+  const f = PLACE_FIX[areaKey(p.area)] || PLACE_FIX[areaKey(p.subArea)];
+  return f ? { area: f[0], subArea: f[1] } : { area: areaEl(p.area), subArea: areaEl(p.subArea) };
+}
 const hasGreek = t => /[\u0370-\u03ff]/.test(String(t || ''));
-const areaEl = t => { if (!t || hasGreek(t)) return t || ''; const k = norm(t).replace(/[^a-z0-9. ]/g, ' ').replace(/\s+/g, ' ').trim(); return AREA_EL[k] || t; };
+const areaEl = t => { if (!t || hasGreek(t)) return t || ''; return AREA_N[areaKey(t)] || t; };
 const ENERGY_EL = { 10: 'Δεν απαιτείται', 11: 'Υπό έκδοση' };
 const DEAL_EL = { sale: 'προς πώληση', rent: 'προς ενοικίαση', auction: 'προς πλειστηριασμό' };
 
@@ -159,7 +179,7 @@ function convert(p, det, pt) {
   const d = det || {};
   const o = {
     id: String(p.id), deal, type, sub: mapSub(p, type),
-    area: areaEl(p.area), subArea: areaEl(p.subArea),
+    area: placeOf(p).area, subArea: placeOf(p).subArea,
     title: [mapSub(p, type) || type.replace(/ίδες$|ές$|ά$/, ''), deal === 'rent' ? 'προς ενοικίαση' : deal === 'auction' ? 'προς πλειστηριασμό' : 'προς πώληση'].join(' ') + (p.subArea || p.area ? ', ' + (p.subArea || p.area) : ''),
     price: p.shouldHidePrice ? 0 : num(p.price),
     sqm: num(p.sqrMeters), beds: p.rooms || 0, baths: p.bathrooms || 0,
