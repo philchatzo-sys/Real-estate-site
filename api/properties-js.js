@@ -13,13 +13,20 @@ const memo = { details: new Map(), mapPath: null };      // μνήμη μετα�
 const TTL = 30 * 60 * 1000;
 
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-const num = v => { if (v == null || v === '') return 0; const n = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+const num = v => {
+  if (v == null || v === '') return 0;
+  let t = String(v).replace(/[^\d.,]/g, '');
+  if (/^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, '');           // χιλιάδες: 900.000 ή 900,000 ή 2.950.000
+  else if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');    // δεκαδικά: 5,56
+  else t = t.replace(/,/g, '');
+  const n = parseFloat(t); return isNaN(n) ? 0 : n;
+};
 
 async function call(path, { method = 'GET', body, query } = {}) {
-  const url = BASE + path + (query ? '?' + new URLSearchParams(query) : '');
+  const url = BASE + path + '?' + new URLSearchParams({ lang: 'el', language: 'el', ...(query || {}) });
   const r = await fetch(url, {
     method,
-    headers: { 'X-Token-Key': TOKEN, 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: { 'X-Token-Key': TOKEN, 'Content-Type': 'application/json', Accept: 'application/json', 'Accept-Language': 'el' },
     body: body ? JSON.stringify(body) : undefined
   });
   if (!r.ok) { const e = new Error('HTTP ' + r.status + ' ' + path); e.status = r.status; throw e; }
@@ -70,15 +77,15 @@ async function details(ids, report) {
 }
 
 const TYPE_BY_SUB = [
-  [/διαμερισμα|studio|γκαρσονιερα|loft|λοφτ|στουντιο/, 'Διαμερίσματα'],
-  [/μεζονετα|duplex|ντουπλεξ/, 'Μεζονέτες'],
-  [/μονοκατοικια|βιλα|μπανγκαλοου|bungalow|αγροικια|ημιαυτονομη|semi/, 'Μονοκατοικίες']
+  [/διαμερισμα|apartment|studio|γκαρσονιερα|loft|λοφτ|στουντιο/, 'Διαμερίσματα'],
+  [/μεζονετα|maisonette|duplex|ντουπλεξ/, 'Μεζονέτες'],
+  [/μονοκατοικια|detached|villa|βιλα|μπανγκαλοου|bungalow|αγροικια|farm|ημιαυτονομη|semi/, 'Μονοκατοικίες']
 ];
 const SUB_NAME = [
-  [/^διαμερισμα|studio|γκαρσονιερα|loft/, 'Διαμέρισμα'], [/πολυκατοικια|κτιριο/, 'Πολυκατοικία'], [/συγκροτημα/, 'Συγκρότημα'],
-  [/μεζονετα|duplex/, 'Μεζονέτα'], [/βιλα/, 'Βίλα'], [/μονοκατοικια|bungalow|αγροικια|ημιαυτονομη/, 'Μονοκατοικία'],
-  [/ξενοδοχειο/, 'Ξενοδοχείο'], [/βιομηχαν|βιοτεχν/, 'Βιομηχανικός χώρος'], [/γραφειο/, 'Γραφείο'], [/καταστημα/, 'Κατάστημα'],
-  [/parking|πάρκινγκ|παρκινγκ|θεση στασης/, 'Πάρκινγκ'], [/αγροτεμαχιο/, 'Αγροτεμάχιο'], [/οικοπεδο|αγροτεμαχιο|γη/, 'Οικόπεδο']
+  [/^διαμερισμα|apartment|studio|γκαρσονιερα|loft/, 'Διαμέρισμα'], [/πολυκατοικια|κτιριο|residential building/, 'Πολυκατοικία'], [/συγκροτημα|complex/, 'Συγκρότημα'],
+  [/μεζονετα|maisonette|duplex/, 'Μεζονέτα'], [/βιλα|villa/, 'Βίλα'], [/μονοκατοικια|detached|bungalow|αγροικια|farm|ημιαυτονομη|semi/, 'Μονοκατοικία'],
+  [/ξενοδοχειο|hotel/, 'Ξενοδοχείο'], [/βιομηχαν|βιοτεχν|industrial/, 'Βιομηχανικός χώρος'], [/γραφειο|^office/, 'Γραφείο'], [/καταστημα|shop/, 'Κατάστημα'],
+  [/parking|πάρκινγκ|παρκινγκ|θεση στασης/, 'Πάρκινγκ'], [/αγροτεμαχιο|parcel|land field/, 'Αγροτεμάχιο'], [/οικοπεδο|land plot|land area|γη/, 'Οικόπεδο']
 ];
 
 function mapType(p) {
@@ -95,6 +102,10 @@ function mapSub(p, type) {
   return undefined;
 }
 
+const FLOORS = [[/2nd basement/gi,'2ο υπόγειο'],[/semi-basement/gi,'Ημιυπόγειο'],[/basement/gi,'Υπόγειο'],[/elevated ground floor/gi,'Υπερυψωμένο ισόγειο'],[/ground floor/gi,'Ισόγειο'],[/mezzanine/gi,'Ημιόροφος'],
+  [/\b(\d+)(st|nd|rd|th)\b/gi,'$1ος'],[/17th \+/gi,'17ος+']];
+function floorEl(t){ let s = String(t || ''); FLOORS.forEach(([re, r]) => { s = s.replace(re, r); }); return s; }
+
 function cleanText(txt, office) {
   let t = String(txt || '');
   if (office && office.name) { const i = t.indexOf(office.name); if (i > 0) t = t.slice(0, i); }
@@ -109,10 +120,10 @@ function convert(p, det, pt) {
   const o = {
     id: String(p.id), deal, type, sub: mapSub(p, type),
     area: p.area || '', subArea: p.subArea || '',
-    title: [p.subCategory, (p.aim || '').toLowerCase()].filter(Boolean).join(' ') + (p.subArea || p.area ? ', ' + (p.subArea || p.area) : ''),
+    title: [mapSub(p, type) || type.replace(/ίδες$|ές$|ά$/, ''), deal === 'rent' ? 'προς ενοικίαση' : deal === 'auction' ? 'προς πλειστηριασμό' : 'προς πώληση'].join(' ') + (p.subArea || p.area ? ', ' + (p.subArea || p.area) : ''),
     price: p.shouldHidePrice ? 0 : num(p.price),
     sqm: num(p.sqrMeters), beds: p.rooms || 0, baths: p.bathrooms || 0,
-    floor: p.levels || '-', year: d.buildingYear || null, energy: d.energyClass || '-',
+    floor: floorEl(p.levels) || '-', year: d.buildingYear || null, energy: d.energyClass || '-',
     desc: cleanText(d.advertisement || d.description, d.office) || '',
     images: (p.images || []).slice().sort((a, b) => a.orderNum - b.orderNum).map(i => i.url),
     featured: (p.flags || []).some(f => f.title === 'Προτεινόμενα')
