@@ -126,6 +126,7 @@ function convert(p, det, pt) {
     floor: floorEl(p.levels) || '-', year: d.buildingYear || null, energy: d.energyClass || '-',
     desc: cleanText(d.advertisement || d.description, d.office) || '',
     images: (p.images || []).slice().sort((a, b) => a.orderNum - b.orderNum).map(i => i.url),
+    date: String(d.updateDate || '').slice(0, 10),
     featured: (p.flags || []).some(f => f.title === 'Προτεινόμενα')
   };
   const lat = parseFloat(pt ? pt.latitude : d.latitude), lng = parseFloat(pt ? pt.longitude : d.longitude);
