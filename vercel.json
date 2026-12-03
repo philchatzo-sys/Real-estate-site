@@ -1,0 +1,4 @@
+{
+  "functions": { "api/properties-js.js": { "maxDuration": 30 } },
+  "rewrites": [{ "source": "/ilist.js", "destination": "/api/properties-js" }]
+}
