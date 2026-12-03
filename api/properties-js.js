@@ -169,8 +169,10 @@ function convert(p, det, pt) {
     date: String(d.updateDate || '').slice(0, 10),
     featured: (p.flags || []).some(f => f.title === 'Προτεινόμενα')
   };
-  const own = cleanText(d.description, d.office);
-  o.desc = own || greekDesc(o, d, p);
+  const ad = cleanText(d.advertisement, d.office);
+  const more = cleanText(d.description, d.office);
+  const texts = [hasGreek(ad) ? ad : '', more].filter(Boolean);
+  o.desc = texts.length ? texts.join('\n\n') : greekDesc(o, d, p);
   const lat = parseFloat(pt ? pt.latitude : d.latitude), lng = parseFloat(pt ? pt.longitude : d.longitude);
   if (!isNaN(lat) && !isNaN(lng)) { o.lat = lat; o.lng = lng; }
   if (deal === 'auction') {
