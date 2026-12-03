@@ -472,27 +472,6 @@ nav .mega-col a{padding:8px 0}
 .gm-style .gm-style-iw-c{padding:0!important;border-radius:12px!important}
 .gm-style .gm-style-iw-d{overflow:hidden!important;max-height:none!important}
 
-/* ===== νέα πρώτη σελίδα: φωτογραφία + μοντέρνο pattern ===== */
-.hs-hero{background:#06213d;min-height:clamp(600px,82vh,760px);display:flex;align-items:center;border-radius:0 0 56px 56px}
-.hs-hero>.wrap{width:100%;padding-top:70px;padding-bottom:96px}
-.hero-art{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:0 0 56px 56px;pointer-events:none}
-.hero-photo{position:absolute;inset:0;background:
-  radial-gradient(900px 520px at 12% 112%,rgba(242,107,15,.55),transparent 62%),
-  radial-gradient(820px 520px at 92% -8%,rgba(0,168,240,.6),transparent 60%),
-  linear-gradient(160deg,#06213d 0%,#0a4a82 58%,#0b64ad 100%);background-size:cover;background-position:center}
-.hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,33,61,.10) 0%,rgba(6,33,61,.22) 55%,rgba(6,33,61,.55) 100%)}
-.has-photo .hero-shade{background:linear-gradient(180deg,rgba(6,28,52,.55) 0%,rgba(6,28,52,.38) 38%,rgba(6,28,52,.78) 100%)}
-.hero-pattern{position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M32 26v12M26 32h12' stroke='white' stroke-opacity='.22' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-size:64px 64px;
-  -webkit-mask-image:radial-gradient(120% 90% at 50% 0%,#000 0%,rgba(0,0,0,.55) 45%,transparent 85%);mask-image:radial-gradient(120% 90% at 50% 0%,#000 0%,rgba(0,0,0,.55) 45%,transparent 85%)}
-.hero-rings{position:absolute;right:-140px;top:-170px;width:620px;height:620px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Cg fill='none' stroke='white' stroke-opacity='.14' stroke-width='1.5'%3E%3Ccircle cx='300' cy='300' r='120'/%3E%3Ccircle cx='300' cy='300' r='190'/%3E%3Ccircle cx='300' cy='300' r='260'/%3E%3Ccircle cx='300' cy='300' r='330' stroke-opacity='.08'/%3E%3C/g%3E%3C/svg%3E") no-repeat center/contain}
-.hs-hero.has-photo>.skyline{display:none}
-.hs-hero>.skyline{z-index:1;opacity:.16}
-.hs-head h1{font-size:clamp(2.1rem,5vw,3.7rem);line-height:1.08;letter-spacing:-.01em;text-shadow:0 2px 24px rgba(0,0,0,.35)}
-.hs-head .lead{color:#e6f1fb;text-shadow:0 1px 14px rgba(0,0,0,.4)}
-.hs-bar{box-shadow:0 0 0 6px rgba(255,255,255,.18),0 22px 50px -14px rgba(0,0,0,.55)}
-@media (max-width:920px){.hs-hero{min-height:0;border-radius:0 0 32px 32px}.hero-art{border-radius:0 0 32px 32px}.hs-hero>.wrap{padding-top:44px;padding-bottom:84px}.hero-rings{width:380px;height:380px;right:-120px;top:-120px}}
-.hs-hero>.skyline{display:none}
-
 /* slider φωτογραφιών */
 .sl-btn{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#0b2540;font-size:1.5rem;line-height:1;padding:0 0 3px;cursor:pointer;opacity:0;transition:opacity .15s;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
 .sl-prev{left:8px}.sl-next{right:8px}
