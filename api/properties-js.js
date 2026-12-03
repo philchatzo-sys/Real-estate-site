@@ -150,10 +150,12 @@ module.exports = async (req, res) => {
     if (!pts.size) await details(rows.map(p => p.id), report);       // αν δεν δουλεύει ο χάρτης, παίρνουμε τις συντεταγμένες από κάθε ακίνητο
     else await details(rows.map(p => p.id), report);                 // περιγραφή, έτος, ενεργειακή
     const list = rows.map(p => convert(p, (memo.details.get(p.id) || {}).d, pts.get(String(p.id))));
-    report.status = 'ok'; report.count = list.length; report.withCoords = list.filter(x => x.lat).length;
+    report.status = 'ok'; report.count = list.length;
+    report.byDeal = list.reduce((m, x) => (m[x.deal] = (m[x.deal] || 0) + 1, m), {});
+    report.byType = list.reduce((m, x) => (m[x.type] = (m[x.type] || 0) + 1, m), {}); report.withCoords = list.filter(x => x.lat).length;
     if (debug) { res.setHeader('Content-Type', 'application/json; charset=utf-8'); return res.status(200).send(JSON.stringify(report, null, 2)); }
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=60');
     return res.status(200).send(
       '(function(){var L=' + JSON.stringify(list).replace(/</g, '\\u003c') + ';PROPERTIES.length=0;L.forEach(function(x){PROPERTIES.push(x)});window.ILIST_LIVE=true;})();'
     );
