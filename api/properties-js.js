@@ -113,22 +113,64 @@ function cleanText(txt, office) {
   return t;
 }
 
+
+const AREA_EL = {
+  'marathonas':'Μαραθώνας','koropi':'Κορωπί','spata':'Σπάτα','paiania':'Παιανία','peania':'Παιανία','glyfada':'Γλυφάδα','vouliagmeni':'Βουλιαγμένη','voula':'Βούλα','vari':'Βάρη','varkiza':'Βάρκιζα',
+  'lagonisi':'Λαγονήσι','saronida':'Σαρωνίδα','anavyssos':'Ανάβυσσος','kalyvia':'Καλύβια','kalivia':'Καλύβια','markopoulo':'Μαρκόπουλο','keratea':'Κερατέα','loutsa':'Λούτσα','rafina':'Ραφήνα','pikermi':'Πικέρμι',
+  'artemida':'Αρτέμιδα','nea makri':'Νέα Μάκρη','agios stefanos':'Άγιος Στέφανος','kifisia':'Κηφισιά','kifissia':'Κηφισιά','ekali':'Εκάλη','dionysos':'Διόνυσος','penteli':'Πεντέλη','melissia':'Μελίσσια',
+  'marousi':'Μαρούσι','maroussi':'Μαρούσι','chalandri':'Χαλάνδρι','halandri':'Χαλάνδρι','vrilissia':'Βριλήσσια','agia paraskevi':'Αγία Παρασκευή','papagou':'Παπάγου','cholargos':'Χολαργός','holargos':'Χολαργός',
+  'psychiko':'Ψυχικό','filothei':'Φιλοθέη','athens':'Αθήνα','piraeus':'Πειραιάς','peristeri':'Περιστέρι','aigaleo':'Αιγάλεω','egaleo':'Αιγάλεω','elefsina':'Ελευσίνα','megara':'Μέγαρα','aspropyrgos':'Ασπρόπυργος',
+  'acharnes':'Αχαρνές','acharnai':'Αχαρνές','thrakomakedones':'Θρακομακεδόνες','varibobi':'Βαρυμπόμπη','tatoi':'Τατόι','drosia':'Δροσιά','stamata':'Σταμάτα','rodopoli':'Ροδόπολη','ano liosia':'Άνω Λιόσια',
+  'zefyri':'Ζεφύρι','kallithea':'Καλλιθέα','nea smyrni':'Νέα Σμύρνη','palaio faliro':'Παλαιό Φάληρο','alimos':'Άλιμος','elliniko':'Ελληνικό','argyroupoli':'Αργυρούπολη','agios dimitrios':'Άγιος Δημήτριος',
+  'dafni':'Δάφνη','ilioupoli':'Ηλιούπολη','vyronas':'Βύρωνας','kaisariani':'Καισαριανή','zografou':'Ζωγράφου','galatsi':'Γαλάτσι','nea ionia':'Νέα Ιωνία','irakleio':'Ηράκλειο','metamorfosi':'Μεταμόρφωση',
+  'lykovrysi':'Λυκόβρυση','pefki':'Πεύκη','nea erythraia':'Νέα Ερυθραία','kryoneri':'Κρυονέρι','gerakas':'Γέρακας','pallini':'Παλλήνη','kantza':'Κάντζα','anthousa':'Ανθούσα','kalamos':'Κάλαμος','oropos':'Ωρωπός',
+  'schinias':'Σχινιάς','nea peramos':'Νέα Πέραμος','salamina':'Σαλαμίνα','aegina':'Αίγινα','porto rafti':'Πόρτο Ράφτη','vravrona':'Βραυρώνα','palaia fokaia':'Παλαιά Φώκαια','kalyvia thorikou':'Καλύβια Θορικού',
+  'lavrio':'Λαύριο','lavreotiki':'Λαυρεωτική','sounio':'Σούνιο','legrena':'Λεγρενά','thorikos':'Θορικός','kropia':'Κρωπία','mesogeia':'Μεσόγεια','attiki':'Αττική','attica':'Αττική','glika nera':'Γλυκά Νερά',
+  'ano glyfada':'Άνω Γλυφάδα','kato glyfada':'Κάτω Γλυφάδα','kolonaki':'Κολωνάκι','pagrati':'Παγκράτι','syntagma':'Σύνταγμα','nea filadelfeia':'Νέα Φιλαδέλφεια','chalkida':'Χαλκίδα','thiva':'Θήβα',
+  'vilia':'Βίλια','kineta':'Κινέτα','loutraki':'Λουτράκι','corinth':'Κόρινθος','nafplio':'Ναύπλιο','kalamaki':'Καλαμάκι','agios kosmas':'Άγιος Κοσμάς','trachones':'Τράχωνες','pikrodafni':'Πικροδάφνη',
+  'ano voula':'Άνω Βούλα','megali vrysi':'Μεγάλη Βρύση','kopanas':'Κοπανάς','koropi attikis':'Κορωπί','ag. stefanos':'Άγιος Στέφανος','agioi anargyroi':'Άγιοι Ανάργυροι','nea chalkidona':'Νέα Χαλκηδόνα'
+};
+const hasGreek = t => /[\u0370-\u03ff]/.test(String(t || ''));
+const areaEl = t => { if (!t || hasGreek(t)) return t || ''; const k = norm(t).replace(/[^a-z0-9. ]/g, ' ').replace(/\s+/g, ' ').trim(); return AREA_EL[k] || t; };
+const ENERGY_EL = { 10: 'Δεν απαιτείται', 11: 'Υπό έκδοση' };
+const DEAL_EL = { sale: 'προς πώληση', rent: 'προς ενοικίαση', auction: 'προς πλειστηριασμό' };
+
+function greekDesc(o, d, p) {
+  const parts = [];
+  const what = (o.sub || o.type.replace(/ίδες$|ές$|ά$/, '')) + ' ' + DEAL_EL[o.deal];
+  parts.push(what.charAt(0).toUpperCase() + what.slice(1) + (o.area ? ' στην περιοχή ' + o.area + (o.subArea ? ' (' + o.subArea + ')' : '') : '') + '.');
+  const sz = [];
+  if (o.sqm) sz.push('Το εμβαδόν είναι ' + o.sqm.toLocaleString('el-GR') + ' τ.μ.');
+  const plot = num(d.plotSqrMeters); if (plot && o.type !== 'Γη') sz.push('βρίσκεται σε οικόπεδο ' + plot.toLocaleString('el-GR') + ' τ.μ.');
+  if (sz.length) parts.push(sz.join(' και ') + '.');
+  const rooms = []; if (o.beds) rooms.push(o.beds + ' δωμάτια'); if (o.baths) rooms.push(o.baths + ' μπάνια'); if (num(p.wc)) rooms.push(num(p.wc) + ' WC');
+  if (rooms.length) parts.push('Αποτελείται από ' + rooms.join(', ') + '.');
+  if (o.floor && o.floor !== '-') parts.push('Όροφος: ' + o.floor + '.');
+  if (num(p.totalParkings)) parts.push('Διαθέτει ' + num(p.totalParkings) + ' θέσεις στάθμευσης.');
+  if (d.buildingYear) parts.push('Κατασκευάστηκε το ' + d.buildingYear + (d.renovationYear ? ' και ανακαινίστηκε το ' + d.renovationYear : '') + '.');
+  if (o.energy && o.energy !== '-') parts.push('Ενεργειακή κλάση: ' + o.energy + '.');
+  parts.push('Για περισσότερες πληροφορίες και ραντεβού επικοινωνήστε μαζί μας.');
+  return parts.join(' ').replace(/\.\./g, '.');
+}
+
 function convert(p, det, pt) {
   const deal = p.aimId === 3 ? 'auction' : p.aimId === 2 ? 'rent' : 'sale';
   const type = mapType(p);
   const d = det || {};
   const o = {
     id: String(p.id), deal, type, sub: mapSub(p, type),
-    area: p.area || '', subArea: p.subArea || '',
+    area: areaEl(p.area), subArea: areaEl(p.subArea),
     title: [mapSub(p, type) || type.replace(/ίδες$|ές$|ά$/, ''), deal === 'rent' ? 'προς ενοικίαση' : deal === 'auction' ? 'προς πλειστηριασμό' : 'προς πώληση'].join(' ') + (p.subArea || p.area ? ', ' + (p.subArea || p.area) : ''),
     price: p.shouldHidePrice ? 0 : num(p.price),
     sqm: num(p.sqrMeters), beds: p.rooms || 0, baths: p.bathrooms || 0,
-    floor: floorEl(p.levels) || '-', year: d.buildingYear || null, energy: d.energyClass || '-',
-    desc: cleanText(d.advertisement || d.description, d.office) || '',
+    floor: floorEl(p.levels) || '-', year: d.buildingYear || null, energy: ENERGY_EL[d.energyClassId] || d.energyClass || '-',
+    desc: '',
     images: (p.images || []).slice().sort((a, b) => a.orderNum - b.orderNum).map(i => i.url),
     date: String(d.updateDate || '').slice(0, 10),
     featured: (p.flags || []).some(f => f.title === 'Προτεινόμενα')
   };
+  const own = cleanText(d.description, d.office);
+  o.desc = own || greekDesc(o, d, p);
   const lat = parseFloat(pt ? pt.latitude : d.latitude), lng = parseFloat(pt ? pt.longitude : d.longitude);
   if (!isNaN(lat) && !isNaN(lng)) { o.lat = lat; o.lng = lng; }
   if (deal === 'auction') {
@@ -152,6 +194,7 @@ module.exports = async (req, res) => {
     const list = rows.map(p => convert(p, (memo.details.get(p.id) || {}).d, pts.get(String(p.id))));
     report.status = 'ok'; report.count = list.length;
     report.byDeal = list.reduce((m, x) => (m[x.deal] = (m[x.deal] || 0) + 1, m), {});
+    report.unknownAreas = [...new Set(list.map(x => x.area).concat(list.map(x => x.subArea)).filter(a => a && !hasGreek(a)))];
     report.byType = list.reduce((m, x) => (m[x.type] = (m[x.type] || 0) + 1, m), {}); report.withCoords = list.filter(x => x.lat).length;
     if (debug) { res.setHeader('Content-Type', 'application/json; charset=utf-8'); return res.status(200).send(JSON.stringify(report, null, 2)); }
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
