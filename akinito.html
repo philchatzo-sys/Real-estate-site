@@ -72,7 +72,7 @@ if (!p){
       ${auction}
       <div class="spec">${spec}</div>
       <h2 style="font-size:1.3rem">Περιγραφή</h2>
-      <p>${esc(p.desc)}</p>
+      <p style="white-space:pre-line">${esc(p.desc)}</p>
       ${p.lat && p.lng ? `<h2 style="font-size:1.3rem;margin-top:24px">Τοποθεσία</h2><div id="propMap" role="region" aria-label="Χάρτης τοποθεσίας"></div>
         <p class="form-note" style="margin-top:8px">${CONFIG.exactPinOnPropertyPage ? '' : 'Η ένδειξη είναι ενδεικτική. Την ακριβή διεύθυνση θα την μάθετε κατά τη συνεννόηση για επίσκεψη.'}</p>` : ''}
       <p class="form-note" style="margin-top:12px">Οι τιμές και τα στοιχεία είναι ενδεικτικά και μπορεί να αλλάξουν χωρίς προειδοποίηση.</p>
