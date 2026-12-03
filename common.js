@@ -406,7 +406,7 @@ function matchesProp(p, st, ignoreDeal){
 }
 function sortProps(list, sort){
   const s = {
-    new:(a,b) => b.date.localeCompare(a.date),
+    new:(a,b) => String(b.date || '').localeCompare(String(a.date || '')) || (+b.id || 0) - (+a.id || 0),
     pa:(a,b) => a.price - b.price,
     pd:(a,b) => b.price - a.price,
     sa:(a,b) => a.sqm - b.sqm,
