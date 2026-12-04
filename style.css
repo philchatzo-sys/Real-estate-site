@@ -516,3 +516,4 @@ nav .mega-col a{padding:8px 0}
 .share-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;flex-shrink:0}
 .share-ic.copy{background:#0b2540}.share-ic.wa{background:#25d366}.share-ic.vb{background:#7360f2}.share-ic.more{background:#7d8fa3}
 @media(max-width:560px){.prop-actions .share-wrap{flex:1}.prop-actions .share-wrap .act-btn{width:100%}.share-menu{left:0;right:0}}
+.share-ic.fb{background:#1877f2}.share-ic.ig{background:linear-gradient(45deg,#f9a03c,#e1306c 55%,#833ab4)}
