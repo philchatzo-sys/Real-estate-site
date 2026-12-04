@@ -222,6 +222,25 @@ function convert(p, det, pt) {
 module.exports = async (req, res) => {
   const debug = req.query && req.query.debug;
   const report = {};
+  if (debug === 'lang' && req.query.id && TOKEN) {
+    /* δοκιμή: ποιος τρόπος ζητά ελληνικά κείμενα από το iList; (δεν αποκαλύπτει το token) */
+    const id = String(req.query.id).replace(/\D/g, '');
+    const hv = [['Accept-Language', 'el'], ['Accept-Language', 'el-GR'], ['Accept-Language', 'gr'], ['X-Language', 'el'], ['Language', 'el'], ['X-Lang', 'el'], ['X-Locale', 'el'], ['Content-Language', 'el'], ['Lang', 'el']];
+    const qv = ['lang=el', 'language=el', 'languageCode=el', 'locale=el', 'lng=el', 'culture=el', 'lang=gr', 'language=gr', 'langId=1', 'languageId=1', 'lang=el-GR', 'lang=EL'];
+    const tries = [];
+    for (const [k, v] of hv) tries.push({ name: 'header ' + k + ': ' + v, path: DETAIL_PATH(id), h: { [k]: v } });
+    for (const q of qv) tries.push({ name: 'query ?' + q, path: DETAIL_PATH(id) + '?' + q, h: {} });
+    const results = [];
+    for (const t of tries) {
+      try {
+        const r = await fetch(BASE + t.path, { headers: { 'X-Token-Key': TOKEN, Accept: 'application/json', ...t.h } });
+        const d = await r.json();
+        results.push({ try: t.name, status: r.status, greekTitle: hasGreek(d.title), greekAd: hasGreek(d.advertisement), ad: String(d.advertisement || '').slice(0, 60) });
+      } catch (e) { results.push({ try: t.name, error: e.message }); }
+    }
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    return res.status(200).send(JSON.stringify(results, null, 1));
+  }
   if (debug && req.query.id && TOKEN) {
     try {
       const d = await call(DETAIL_PATH(String(req.query.id).replace(/\D/g, '')));
