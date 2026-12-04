@@ -487,3 +487,22 @@ nav .mega-col a{padding:8px 0}
 .thumbs button{flex:0 0 96px;aspect-ratio:4/3}
 .prop>div,.gallery{min-width:0}
 .thumbs{max-width:100%}
+
+/* σελίδα ακινήτου: διαδρομή, κουμπιά, περιγραφή */
+.crumbs-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:20px}
+.crumbs-row .crumbs{padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0}
+.crumbs .sep{color:#8aa0b5;font-weight:400}
+.crumbs span[aria-current]{color:var(--ink);font-weight:600}
+.prop-actions{display:flex;gap:8px;flex-shrink:0}
+.act-btn{display:inline-flex;align-items:center;gap:8px;padding:.55em 1.05em;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;font:600 .9rem var(--body);cursor:pointer;transition:border-color .15s,background .15s,color .15s}
+.act-btn:hover{border-color:var(--blue);color:var(--blue)}
+.act-btn[aria-pressed="true"]{border-color:#e0245e;color:#e0245e;background:#fff5f8}
+.act-btn[aria-pressed="true"] .heart{fill:currentColor}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#0b2540;color:#fff;padding:.7em 1.3em;border-radius:99px;font:600 .9rem var(--body);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:3000;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.desc{max-width:72ch;font-size:1.02rem;line-height:1.75;color:#2b3f55;margin-bottom:8px}
+.desc p{margin:0 0 1.15em}
+.desc .d-sub{font-weight:700;color:var(--ink);margin:1.4em 0 .5em}
+.desc ul{margin:0 0 1.15em;padding-left:1.3em}
+.desc li{margin:.35em 0}
+@media(max-width:560px){.prop-actions{width:100%}.act-btn{flex:1;justify-content:center}}

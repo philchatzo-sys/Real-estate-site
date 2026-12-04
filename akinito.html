@@ -16,7 +16,13 @@
 
 <main>
   <div class="wrap">
-    <div class="crumbs"><a href="anazitisi.html?deal=sale" id="backLink">← Όλα τα ακίνητα</a></div>
+    <div class="crumbs-row">
+      <nav class="crumbs" id="crumbs" aria-label="Διαδρομή"><a href="anazitisi.html?deal=sale">Ακίνητα</a></nav>
+      <div class="prop-actions" id="propActions" hidden>
+        <button type="button" class="act-btn" id="shareBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg><span>Κοινοποίηση</span></button>
+        <button type="button" class="act-btn" id="saveBtn" aria-pressed="false"><svg class="heart" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.6 1.1 4.6 2.7h2C14 6.1 15.6 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg><span id="saveLbl">Αποθήκευση</span></button>
+      </div>
+    </div>
     <div id="prop"></div>
     <div id="similar"></div>
   </div>
@@ -31,6 +37,51 @@
 <script>
 injectChrome();
 
+/* ---------- διαδρομή (breadcrumbs) ---------- */
+const DEAL_CRUMB = {sale:'Πώληση', auction:'Πλειστηριασμοί', rent:'Ενοικίαση'};
+function buildCrumbs(){
+  const dl = `anazitisi.html?deal=${p.deal}`;
+  const parts = [`<a href="${dl}">${DEAL_CRUMB[p.deal]}</a>`];
+  const hit = (AREA_BY_NAME.get(norm(p.area)) || [])[0];
+  if (hit && hit.group && norm(hit.group) !== norm(p.area)) parts.push(`<a href="${dl}&area=${encodeURIComponent(hit.group)}">${esc(hit.group)}</a>`);
+  if (p.area) parts.push(p.subArea ? `<a href="${dl}&area=${encodeURIComponent(p.area)}">${esc(p.area)}</a>` : `<span aria-current="page">${esc(p.area)}</span>`);
+  if (p.subArea) parts.push(`<span aria-current="page">${esc(p.subArea)}</span>`);
+  $('#crumbs').innerHTML = parts.join('<span class="sep" aria-hidden="true">›</span>');
+}
+
+/* ---------- κοινοποίηση και αποθήκευση ---------- */
+function toast(msg){
+  let t = $('#toast'); if (!t){ t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function initActions(){
+  $('#propActions').hidden = false;
+  $('#shareBtn').onclick = async () => {
+    const url = location.href.split('#')[0];
+    const data = {title: p.title + ', ' + p.area, text: p.title + ', ' + p.area + ' | Realteg Real Estate', url};
+    if (navigator.share){ try { await navigator.share(data); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); toast('Ο σύνδεσμος αντιγράφηκε'); }
+    catch(e){ window.prompt('Αντιγράψτε τον σύνδεσμο:', url); }
+  };
+  const sync = () => { const on = favs.has(p.id); $('#saveBtn').setAttribute('aria-pressed', on); $('#saveLbl').textContent = on ? 'Αποθηκεύτηκε' : 'Αποθήκευση'; };
+  $('#saveBtn').onclick = () => { favs.has(p.id) ? favs.delete(p.id) : favs.add(p.id); saveFavs(); sync(); toast(favs.has(p.id) ? 'Αποθηκεύτηκε στα αγαπημένα' : 'Αφαιρέθηκε από τα αγαπημένα'); };
+  sync();
+}
+
+/* ---------- περιγραφή σε παραγράφους ---------- */
+function descHTML(t){
+  const lines = String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+  let out = '', list = [];
+  const flush = () => { if (list.length){ out += '<ul>' + list.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>'; list = []; } };
+  lines.forEach(l => {
+    if (/^[-•*–]\s+/.test(l)) { list.push(l.replace(/^[-•*–]\s+/, '')); return; }
+    flush();
+    out += /:$/.test(l) && l.length < 90 ? `<p class="d-sub">${esc(l)}</p>` : `<p>${esc(l)}</p>`;
+  });
+  flush();
+  return out || '<p>Επικοινωνήστε μαζί μας για περισσότερες πληροφορίες.</p>';
+}
+
 const id = new URLSearchParams(location.search).get('id');
 const p = PROPERTIES.find(x => x.id === id);
 const root = $('#prop');
@@ -40,8 +91,8 @@ if (!p){
   root.innerHTML = '<div class="empty" style="margin:30px 0"><h2>Το ακίνητο δεν βρέθηκε</h2><p>Μπορεί να έχει πουληθεί ή να αφαιρέθηκε η αγγελία.</p><a class="btn btn-blue" href="anazitisi.html?deal=sale">Δείτε όλα τα ακίνητα</a></div>';
 } else {
   document.title = `${p.title}, ${p.area} | Realteg Real Estate`;
-  $('#backLink').href = `anazitisi.html?deal=${p.deal}`;
-  $('#backLink').textContent = '← ' + DEALS[p.deal].label + ': όλα τα ακίνητα';
+  buildCrumbs();
+  initActions();
 
   const ppsqm = p.sqm > 0 && p.deal !== 'rent' ? Math.round(p.price / p.sqm) : null;
   const ppsqmLabel = p.deal === 'auction' ? 'Τιμή εκκίνησης ανά τ.μ.' : (p.deal === 'rent' ? 'Μίσθωμα ανά τ.μ.' : 'Τιμή ανά τ.μ.');
@@ -65,14 +116,14 @@ if (!p){
 
   root.innerHTML = `<div class="prop">
     <div>
-      <div class="gallery"><div class="thumb main sl-always" id="mainImg" data-id="${esc(p.id)}">${thumb(p)}${slideBtns(p)}<span class="tag ${p.deal}">${DEALS[p.deal].label}</span>${CONFIG.showDemoFlag ? '<span class="demo-flag">Δείγμα</span>' : ''}</div>${thumbs}</div>
+      <div class="gallery"><div class="thumb main sl-always" id="mainImg" data-id="${esc(p.id)}">${thumb(p)}${slideBtns(p)}<span class="tag ${p.deal}">${DEALS[p.deal].label}</span></div>${thumbs}</div>
       <h1>${esc(p.title)}</h1>
       <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)}</div>
       <div style="margin-top:10px">${priceBlock(p)}${ppsqm ? `<div class="loc" style="margin-top:2px">${eur(ppsqm)}/τ.μ.${p.deal === 'rent' ? ' τον μήνα' : ''}</div>` : ''}</div>
       ${auction}
       <div class="spec">${spec}</div>
       <h2 style="font-size:1.3rem">Περιγραφή</h2>
-      <p style="white-space:pre-line">${esc(p.desc)}</p>
+      <div class="desc">${descHTML(p.desc)}</div>
       ${p.lat && p.lng ? `<h2 style="font-size:1.3rem;margin-top:24px">Τοποθεσία</h2><div id="propMap" role="region" aria-label="Χάρτης τοποθεσίας"></div>
         <p class="form-note" style="margin-top:8px">${CONFIG.exactPinOnPropertyPage ? '' : 'Η ένδειξη είναι ενδεικτική. Την ακριβή διεύθυνση θα την μάθετε κατά τη συνεννόηση για επίσκεψη.'}</p>` : ''}
       <p class="form-note" style="margin-top:12px">Οι τιμές και τα στοιχεία είναι ενδεικτικά και μπορεί να αλλάξουν χωρίς προειδοποίηση.</p>

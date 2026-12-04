@@ -163,7 +163,6 @@ function cardHTML(p){
   return `<article class="card" data-id="${esc(p.id)}">
     <div class="thumb">${thumb(p)}${slideBtns(p)}
       <span class="tag ${p.deal}">${DEALS[p.deal].label}</span>
-      ${CONFIG.showDemoFlag ? '<span class="demo-flag">Δείγμα</span>' : ''}
       <button class="fav" data-fav="${esc(p.id)}" aria-pressed="${favs.has(p.id)}" aria-label="Προσθήκη στα αγαπημένα">${favs.has(p.id) ? '♥' : '♡'}</button>
     </div>
     <div class="card-body">
