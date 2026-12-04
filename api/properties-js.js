@@ -170,7 +170,7 @@ function greekDesc(o, d, p) {
   if (d.buildingYear) parts.push('Κατασκευάστηκε το ' + d.buildingYear + (d.renovationYear ? ' και ανακαινίστηκε το ' + d.renovationYear : '') + '.');
   if (o.energy && o.energy !== '-') parts.push('Ενεργειακή κλάση: ' + o.energy + '.');
   parts.push('Για περισσότερες πληροφορίες και ραντεβού επικοινωνήστε μαζί μας.');
-  return parts.join(' ').replace(/\.\./g, '.');
+  return parts.join('\n').replace(/\.\./g, '.');
 }
 
 
