@@ -173,6 +173,21 @@ function greekDesc(o, d, p) {
   return parts.join(' ').replace(/\.\./g, '.');
 }
 
+
+function deepStrings(o, out = [], depth = 0) {
+  if (o == null || depth > 5) return out;
+  if (typeof o === 'string') { if (o.length > 40) out.push(o); }
+  else if (Array.isArray(o)) o.forEach(x => deepStrings(x, out, depth + 1));
+  else if (typeof o === 'object') Object.values(o).forEach(x => deepStrings(x, out, depth + 1));
+  return out;
+}
+function greekAd(d) {
+  const first = cleanText(d.advertisement, d.office);
+  if (hasGreek(first)) return first;
+  for (const t of deepStrings(d.additionalLanguages)) { const c = cleanText(t, d.office); if (hasGreek(c)) return c; }
+  return '';
+}
+
 function convert(p, det, pt) {
   const deal = p.aimId === 3 ? 'auction' : p.aimId === 2 ? 'rent' : 'sale';
   const type = mapType(p);
@@ -189,9 +204,9 @@ function convert(p, det, pt) {
     date: String(d.updateDate || '').slice(0, 10),
     featured: (p.flags || []).some(f => f.title === 'Προτεινόμενα')
   };
-  const ad = cleanText(d.advertisement, d.office);
+  const ad = greekAd(d);
   const more = cleanText(d.description, d.office);
-  const texts = [hasGreek(ad) ? ad : '', more].filter(Boolean);
+  const texts = [ad, more].filter(Boolean);
   o.desc = texts.length ? texts.join('\n\n') : greekDesc(o, d, p);
   const lat = parseFloat(pt ? pt.latitude : d.latitude), lng = parseFloat(pt ? pt.longitude : d.longitude);
   if (!isNaN(lat) && !isNaN(lng)) { o.lat = lat; o.lng = lng; }
@@ -207,6 +222,16 @@ function convert(p, det, pt) {
 module.exports = async (req, res) => {
   const debug = req.query && req.query.debug;
   const report = {};
+  if (debug && req.query.id && TOKEN) {
+    try {
+      const d = await call(DETAIL_PATH(String(req.query.id).replace(/\D/g, '')));
+      const cut = s => s == null ? s : String(s).slice(0, 160);
+      const out = { id: d.id, title: cut(d.title), advertisement: cut(d.advertisement), description: cut(d.description),
+        additionalLanguages: JSON.stringify(d.additionalLanguages || []).slice(0, 700), greekAdFound: cut(greekAd(d)) };
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      return res.status(200).send(JSON.stringify(out, null, 2));
+    } catch (e) { res.setHeader('Content-Type', 'application/json; charset=utf-8'); return res.status(200).send(JSON.stringify({ error: e.message })); }
+  }
   try {
     if (!TOKEN) { report.status = 'ILIST_TOKEN λείπει'; throw new Error('no token'); }
     const rows = (await allProperties(report)).filter(p => !p.isProject);
