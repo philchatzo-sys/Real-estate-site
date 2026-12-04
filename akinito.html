@@ -19,7 +19,15 @@
     <div class="crumbs-row">
       <nav class="crumbs" id="crumbs" aria-label="Διαδρομή"><a href="anazitisi.html?deal=sale">Ακίνητα</a></nav>
       <div class="prop-actions" id="propActions" hidden>
-        <button type="button" class="act-btn" id="shareBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg><span>Κοινοποίηση</span></button>
+        <div class="share-wrap">
+          <button type="button" class="act-btn" id="shareBtn" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg><span>Κοινοποίηση</span></button>
+          <div class="share-menu" id="shareMenu" role="menu" hidden>
+            <button type="button" role="menuitem" id="shCopy"><span class="share-ic copy"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg></span>Αντιγραφή συνδέσμου</button>
+            <a role="menuitem" id="shWa" target="_blank" rel="noopener"><span class="share-ic wa"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.700 6.700 0 01-3.300-2.900c-.2-.4.2-.4.700-1.300.1-.2 0-.3 0-.5l-.8-1.900c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.200c0 1.300.9 2.600 1.100 2.800.1.200 1.800 2.800 4.400 3.900 1.600.7 2.200.7 3 .6.500-.1 1.500-.6 1.700-1.200.2-.6.2-1.100.2-1.200 0-.1-.2-.2-.4-.3z"/></svg></span>WhatsApp</a>
+            <a role="menuitem" id="shVb"><span class="share-ic vb"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 2C7 2 3.500 3.300 2.700 8.200c-.4 2.600-.1 6.300 2.100 8.200.700.600 1.600.900 2.400 1.100V21c0 .400.500.600.800.300l2.200-2.300h1.800c5 0 8.500-1.300 9.300-6.200.400-2.600.100-6.300-2.100-8.200C17.500 3 15 2 12 2zm.100 2c2.700 0 4.800.800 5.800 1.700 1.500 1.400 1.800 4.200 1.500 6.200-.5 3.500-2.700 4.400-7.200 4.400h-2.300l-1.500 1.500v-1.700c-.9-.2-1.700-.4-2.200-.9-1.500-1.400-1.800-4.200-1.500-6.200.5-3.300 2.600-4.500 7.400-5zm-.7 2.600a.5.5 0 100 1c2 .1 3.400 1.500 3.500 3.500a.5.5 0 101 0c-.1-2.500-2-4.400-4.500-4.500z"/></svg></span>Viber</a>
+            <button type="button" role="menuitem" id="shMore" hidden><span class="share-ic more"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>Περισσότερες επιλογές…</button>
+          </div>
+        </div>
         <button type="button" class="act-btn" id="saveBtn" aria-pressed="false"><svg class="heart" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.6 1.1 4.6 2.7h2C14 6.1 15.6 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg><span id="saveLbl">Αποθήκευση</span></button>
       </div>
     </div>
@@ -56,13 +64,26 @@ function toast(msg){
 }
 function initActions(){
   $('#propActions').hidden = false;
-  $('#shareBtn').onclick = async () => {
-    const url = location.href.split('#')[0];
-    const data = {title: p.title + ', ' + p.area, text: p.title + ', ' + p.area + ' | Realteg Real Estate', url};
-    if (navigator.share){ try { await navigator.share(data); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
-    try { await navigator.clipboard.writeText(url); toast('Ο σύνδεσμος αντιγράφηκε'); }
-    catch(e){ window.prompt('Αντιγράψτε τον σύνδεσμο:', url); }
+  const shareUrl = location.href.split('#')[0];
+  const shareText = p.title + ', ' + p.area + ' | Realteg Real Estate';
+  const menu = $('#shareMenu'), sbtn = $('#shareBtn');
+  const closeMenu = () => { menu.hidden = true; sbtn.setAttribute('aria-expanded', 'false'); };
+  sbtn.onclick = e => { e.stopPropagation(); const open = menu.hidden; menu.hidden = !open; sbtn.setAttribute('aria-expanded', open); };
+  menu.addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+  $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent(shareText + '\n' + shareUrl);
+  $('#shVb').href = 'viber://forward?text=' + encodeURIComponent(shareText + ' ' + shareUrl);
+  $('#shWa').onclick = closeMenu; $('#shVb').onclick = closeMenu;
+  $('#shCopy').onclick = async () => {
+    closeMenu();
+    try { await navigator.clipboard.writeText(shareUrl); toast('Ο σύνδεσμος αντιγράφηκε'); }
+    catch(e){ window.prompt('Αντιγράψτε τον σύνδεσμο:', shareUrl); }
   };
+  if (navigator.share){
+    $('#shMore').hidden = false;
+    $('#shMore').onclick = async () => { closeMenu(); try { await navigator.share({title: shareText, text: shareText, url: shareUrl}); } catch(e){} };
+  }
   const sync = () => { const on = favs.has(p.id); $('#saveBtn').setAttribute('aria-pressed', on); $('#saveLbl').textContent = on ? 'Αποθηκεύτηκε' : 'Αποθήκευση'; };
   $('#saveBtn').onclick = () => { favs.has(p.id) ? favs.delete(p.id) : favs.add(p.id); saveFavs(); sync(); toast(favs.has(p.id) ? 'Αποθηκεύτηκε στα αγαπημένα' : 'Αφαιρέθηκε από τα αγαπημένα'); };
   sync();
