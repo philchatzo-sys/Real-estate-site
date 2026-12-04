@@ -66,6 +66,7 @@ $('#searchMount').innerHTML = searchFormHTML({compact:true});
 
 const st = stateFromQuery(new URLSearchParams(location.search));
 let map = null;
+let userMoved = false, fitUntil = 0;   /* το φίλτρο ορίων χάρτη ενεργοποιείται μόνο όταν ο χρήστης μετακινήσει/ζουμάρει τον χάρτη */
 const moveBox = $('#moveSearch');
 
 /* ---------- δεδομένα ---------- */
@@ -73,7 +74,7 @@ const baseList = () => sortProps(PROPERTIES.filter(p => matchesProp(p, st)), st.
 function visibleList(){
   const l = baseList();
   /* στο κινητό, όταν ο χάρτης είναι κρυμμένος, δεν φιλτράρουμε με βάση τα όρια του */
-  if (!map || !moveBox.checked || !$('#map').offsetParent) return l;
+  if (!map || !moveBox.checked || !userMoved || !$('#map').offsetParent) return l;
   return l.filter(p => !(p.lat && p.lng) || map.contains(p.lat, p.lng));
 }
 
@@ -86,7 +87,7 @@ async function initMap(){
     return;
   }
   map = m;
-  map.onMove(() => { if (moveBox.checked) renderList(); });
+  map.onMove(() => { if (Date.now() > fitUntil) userMoved = true; if (moveBox.checked) renderList(); });
   window.addEventListener('resize', () => map.resize());
   renderMap(true); renderList();
 }
@@ -112,7 +113,7 @@ function renderMap(fit){
   const placed = baseList().filter(p => p.lat && p.lng);
   map.setPins(placed.map(p => ({id:p.id, lat:p.lat, lng:p.lng, title:p.title,
     pinHTML:`<span class="pin ${p.deal}">${esc(pinLabel(p))}</span>`, popupHTML:popupHTML(p), onClick:() => flashCard(p.id)})));
-  if (fit){ map.resize(); map.fit(placed.map(p => [p.lat, p.lng]), {padding:50, maxZoom:14}); }
+  if (fit){ userMoved = false; fitUntil = Date.now() + 1200; map.resize(); map.fit(placed.map(p => [p.lat, p.lng]), {padding:50, maxZoom:14}); }
 }
 
 /* ---------- λίστα ---------- */
@@ -181,7 +182,7 @@ document.addEventListener('click', closeSort);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSort(); });
 $('#favOnly').onclick = () => { st.favOnly = !st.favOnly; refresh(); };
 $('#subChip').onclick = () => { st.sub = ''; refresh(); };
-moveBox.onchange = () => renderList();
+moveBox.onchange = () => { if (moveBox.checked) userMoved = true; renderList(); };
 $('#grid').addEventListener('click', e => { if (e.target.id === 'showAll'){ moveBox.checked = false; renderList(); } });
 bindFavs($('#grid'), renderList);
 $('#grid').addEventListener('mouseover', e => { const c = e.target.closest('.card'); if (c) highlight(c.dataset.id, true); });
