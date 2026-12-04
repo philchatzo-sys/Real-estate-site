@@ -23,7 +23,7 @@ const num = v => {
 };
 
 async function call(path, { method = 'GET', body, query } = {}) {
-  const url = BASE + path + '?' + new URLSearchParams({ lang: 'el', language: 'el', ...(query || {}) });
+  const url = BASE + path + '?' + new URLSearchParams({ culture: 'el', ...(query || {}) });
   const r = await fetch(url, {
     method,
     headers: { 'X-Token-Key': TOKEN, 'Content-Type': 'application/json', Accept: 'application/json', 'Accept-Language': 'el' },
