@@ -94,6 +94,7 @@ function injectChrome(){
       </ul></nav>
       <div class="top-cta">
         <a class="phone-link" href="${telHref()}">${esc(CONFIG.phone)}</a>
+        <span class="au-host" id="authBtn"></span>
         <button class="menu-btn" id="menuBtn" aria-label="Μενού" aria-expanded="false">☰</button>
       </div>
     </div>`;
@@ -111,7 +112,7 @@ function injectChrome(){
           <li><a href="anazitisi.html?deal=rent">Ενοικίαση</a></li><li><a href="${pre}#epikoinonia">Επικοινωνία</a></li>
         </ul>
       </div>
-      <div>© ${new Date().getFullYear()} Realteg Real Estate. Όλα τα δικαιώματα διατηρούνται. <a href="#" style="text-decoration:underline">Πολιτική απορρήτου</a> · <a href="#" style="text-decoration:underline">Cookies</a></div>
+      <div>© ${new Date().getFullYear()} Realteg Real Estate. Όλα τα δικαιώματα διατηρούνται. <a href="politiki-aporritou.html" style="text-decoration:underline">Πολιτική απορρήτου</a> · <a href="#" style="text-decoration:underline">Cookies</a></div>
     </div>`;
   }
 }
@@ -147,7 +148,7 @@ function bindForms(root){
 /* ---------- αγαπημένα (αποθηκεύονται στον browser του επισκέπτη) ---------- */
 let favs = new Set();
 try { favs = new Set(JSON.parse(localStorage.getItem('realteg_favs') || '[]')); } catch(e){}
-const saveFavs = () => { try { localStorage.setItem('realteg_favs', JSON.stringify([...favs])); } catch(e){} };
+const saveFavs = () => { try { localStorage.setItem('realteg_favs', JSON.stringify([...favs])); } catch(e){} if (window.RT_AUTH && RT_AUTH.pushFavs) RT_AUTH.pushFavs(); };
 
 /* ---------- κάρτα ακινήτου (ο σύνδεσμος ανοίγει σε νέο tab) ---------- */
 function priceBlock(p){

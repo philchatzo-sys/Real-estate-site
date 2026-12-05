@@ -43,6 +43,7 @@
 <script src="data.js"></script>
 <script src="/ilist.js"></script>
 <script src="common.js"></script>
+<script src="auth.js"></script>
 <script src="maps.js"></script>
 <script>
 injectChrome();
@@ -97,6 +98,7 @@ function initActions(){
   const sync = () => { const on = favs.has(p.id); $('#saveBtn').setAttribute('aria-pressed', on); $('#saveLbl').textContent = on ? 'Αποθηκεύτηκε' : 'Αποθήκευση'; };
   $('#saveBtn').onclick = () => { favs.has(p.id) ? favs.delete(p.id) : favs.add(p.id); saveFavs(); sync(); toast(favs.has(p.id) ? 'Αποθηκεύτηκε στα αγαπημένα' : 'Αφαιρέθηκε από τα αγαπημένα'); };
   sync();
+  window.addEventListener('rt:favs', sync);
 }
 
 /* ---------- περιγραφή σε παραγράφους ---------- */

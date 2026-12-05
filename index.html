@@ -210,6 +210,7 @@
 <script src="data.js"></script>
 <script src="/ilist.js"></script>
 <script src="common.js"></script>
+<script src="auth.js"></script>
 <script>
 injectChrome();
 const st = newState();
@@ -285,6 +286,7 @@ function renderRecent(){
   $('#grid').innerHTML = list.map(cardHTML).join('');
 }
 bindFavs($('#grid'), renderRecent);
+window.addEventListener('rt:favs', renderRecent);
 renderRecent();
 
 $('#contactList').innerHTML = `

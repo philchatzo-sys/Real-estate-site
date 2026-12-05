@@ -59,6 +59,7 @@
 <script src="data.js"></script>
 <script src="/ilist.js"></script>
 <script src="common.js"></script>
+<script src="auth.js"></script>
 <script src="maps.js"></script>
 <script>
 injectChrome();
@@ -185,6 +186,7 @@ $('#subChip').onclick = () => { st.sub = ''; refresh(); };
 moveBox.onchange = () => { if (moveBox.checked) userMoved = true; renderList(); };
 $('#grid').addEventListener('click', e => { if (e.target.id === 'showAll'){ moveBox.checked = false; renderList(); } });
 bindFavs($('#grid'), renderList);
+window.addEventListener('rt:favs', renderList);
 $('#grid').addEventListener('mouseover', e => { const c = e.target.closest('.card'); if (c) highlight(c.dataset.id, true); });
 $('#grid').addEventListener('mouseout', e => { const c = e.target.closest('.card'); if (c) highlight(c.dataset.id, false); });
 $('#exploreBtn').onclick = () => {

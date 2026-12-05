@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ο λογαριασμός μου | Realteg Real Estate</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap&subset=greek" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header id="siteHeader"></header>
+
+<main>
+  <div class="wrap acc">
+    <h1>Ο λογαριασμός μου</h1>
+
+    <div id="accLoading" class="empty" style="margin-top:20px">Φόρτωση…</div>
+
+    <div id="accGuest" class="empty" style="margin-top:20px" hidden>
+      <h2 style="margin-top:0">Δεν έχετε συνδεθεί</h2>
+      <p>Συνδεθείτε ή δημιουργήστε λογαριασμό για να αποθηκεύετε ακίνητα και να τα βρίσκετε σε κάθε συσκευή.</p>
+      <button type="button" class="btn btn-primary" id="accLogin">Σύνδεση ή εγγραφή</button>
+    </div>
+
+    <div id="accMain" hidden>
+      <div class="acc-grid">
+        <section class="acc-card">
+          <h2>Τα στοιχεία μου</h2>
+          <form id="profForm" novalidate>
+            <label for="pName">Ονοματεπώνυμο</label><input type="text" id="pName" maxlength="100" autocomplete="name">
+            <label for="pCompany">Εταιρεία <small>(προαιρετικό)</small></label><input type="text" id="pCompany" maxlength="100" autocomplete="organization">
+            <label for="pEmail">Email</label><input type="email" id="pEmail" disabled>
+            <div class="au-err" id="pErr" role="alert" hidden></div>
+            <div class="au-ok" id="pOk" role="status" hidden></div>
+            <button class="btn btn-primary" type="submit" id="pSave">Αποθήκευση αλλαγών</button>
+          </form>
+          <p class="form-note" id="verifyNote" hidden></p>
+          <div class="acc-actions">
+            <button type="button" class="btn btn-ghost" id="accOut">Αποσύνδεση</button>
+          </div>
+        </section>
+
+        <section class="acc-card" id="apothikeumena">
+          <h2>Αποθηκευμένα ακίνητα <span class="acc-count" id="favCount"></span></h2>
+          <div class="grid acc-list" id="grid"></div>
+          <div id="missing" class="form-note" hidden></div>
+        </section>
+      </div>
+
+      <section class="acc-danger">
+        <h2>Διαγραφή λογαριασμού</h2>
+        <p>Αν διαγράψετε τον λογαριασμό σας, αφαιρούνται οριστικά τα στοιχεία σας και τα αποθηκευμένα ακίνητα. Η ενέργεια δεν αναιρείται. Περισσότερα στην <a href="politiki-aporritou.html">Πολιτική Απορρήτου</a>.</p>
+        <div class="au-err" id="dErr" role="alert" hidden></div>
+        <button type="button" class="btn btn-ghost" id="accDelete">Διαγραφή λογαριασμού</button>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="data.js"></script>
+<script src="/ilist.js"></script>
+<script src="common.js"></script>
+<script src="auth.js"></script>
+<script>
+injectChrome();
+const show = id => ['accLoading', 'accGuest', 'accMain'].forEach(x => $('#' + x).hidden = x !== id);
+
+function renderSaved(){
+  const ids = [...favs].map(String);
+  const list = PROPERTIES.filter(p => ids.includes(String(p.id)));
+  const gone = ids.length - list.length;
+  $('#favCount').textContent = ids.length ? '(' + ids.length + ')' : '';
+  $('#grid').innerHTML = list.length ? list.map(cardHTML).join('') : '<div class="empty" style="grid-column:1/-1"><p style="margin:0">Δεν έχετε αποθηκεύσει ακίνητα ακόμα. Πατήστε την καρδιά ♡ σε ένα ακίνητο για να το βρείτε εδώ.</p></div>';
+  const m = $('#missing');
+  m.hidden = !gone;
+  if (gone) m.innerHTML = gone + (gone === 1 ? ' αποθηκευμένο ακίνητο δεν είναι πλέον διαθέσιμο.' : ' αποθηκευμένα ακίνητα δεν είναι πλέον διαθέσιμα.') + ' <button type="button" class="au-link" id="clearGone">Καθαρισμός</button>';
+  const cg = $('#clearGone');
+  if (cg) cg.onclick = () => { const keep = new Set(list.map(p => String(p.id))); [...favs].forEach(id => { if (!keep.has(String(id))) favs.delete(id); }); saveFavs(); renderSaved(); };
+}
+bindFavs($('#grid'), renderSaved);
+window.addEventListener('rt:favs', renderSaved);
+
+RT_AUTH.onChange((u, prof) => {
+  if (!u){ show('accGuest'); return; }
+  const p = prof || {};
+  $('#pName').value = p.name || u.displayName || '';
+  $('#pCompany').value = p.company || '';
+  $('#pEmail').value = u.email || '';
+  const vn = $('#verifyNote');
+  vn.hidden = u.emailVerified || !u.email;
+  if (!vn.hidden) vn.textContent = 'Το email σας δεν έχει επιβεβαιωθεί. Ελέγξτε τα εισερχόμενά σας για το μήνυμα επιβεβαίωσης.';
+  renderSaved(); show('accMain');
+  if (location.hash === '#apothikeumena') $('#apothikeumena').scrollIntoView();
+});
+RT_AUTH.ensure().catch(() => { show('accGuest'); });
+
+$('#accLogin').onclick = () => RT_AUTH.open('login');
+$('#accOut').onclick = async () => { await RT_AUTH.signOut(); location.href = 'index.html'; };
+$('#profForm').onsubmit = async e => {
+  e.preventDefault();
+  const err = $('#pErr'), ok = $('#pOk'); err.hidden = ok.hidden = true;
+  if (!$('#pName').value.trim()){ err.textContent = 'Συμπληρώστε το ονοματεπώνυμό σας.'; err.hidden = false; return; }
+  $('#pSave').disabled = true;
+  try { await RT_AUTH.saveProfile({name: $('#pName').value, company: $('#pCompany').value}); ok.textContent = 'Οι αλλαγές αποθηκεύτηκαν.'; ok.hidden = false; }
+  catch(x){ err.textContent = RT_AUTH.errText(x); err.hidden = false; }
+  finally { $('#pSave').disabled = false; }
+};
+$('#accDelete').onclick = async () => {
+  const err = $('#dErr'); err.hidden = true;
+  if (!confirm('Θέλετε σίγουρα να διαγράψετε οριστικά τον λογαριασμό σας και τα αποθηκευμένα ακίνητα;')) return;
+  try { await RT_AUTH.deleteAccount(); try { localStorage.removeItem('realteg_user'); } catch(e){} location.href = 'index.html'; }
+  catch(x){ err.textContent = RT_AUTH.errText(x); err.hidden = false; }
+};
+</script>
+</body>
+</html>
