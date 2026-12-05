@@ -1,3 +1,13 @@
+/* Ακίνητα με ίδιες συντεταγμένες απλώνονται ελαφρά, ώστε να φαίνεται το καθένα χωριστά */
+function spreadSame(list){
+  const seen = {};
+  return list.map(p => {
+    const k = (+p.lat).toFixed(5) + ',' + (+p.lng).toFixed(5), n = seen[k] = (seen[k] || 0) + 1;
+    if (n === 1) return p;
+    const ang = n * 2.4, r = 0.00018 * Math.ceil(n / 6);
+    return Object.assign({}, p, {lat: p.lat + r * Math.sin(ang), lng: p.lng + r * Math.cos(ang) * 1.25});
+  });
+}
 /* =====================================================
    ΧΑΡΤΗΣ: ενιαίο API για Google Maps (όταν υπάρχει κλειδί στο CONFIG.googleMapsKey)
    και Leaflet (εφεδρικά, χωρίς κλειδί). Οι σελίδες καλούν μόνο το createMap().
@@ -19,8 +29,8 @@ async function loadGoogle(){
   }
   await google.maps.importLibrary('maps');
   await google.maps.importLibrary('marker');
-  if (!window.markerClusterer){
-    try { await loadScript('https://unpkg.com/@googlemaps/markerclusterer@2.5.3/dist/index.min.js'); } catch (e) { /* χωρίς ομαδοποίηση */ }
+  if (false){
+    /* χωρίς ομαδοποίηση: κάθε ακίνητο μένει αυτόνομο στον χάρτη */
   }
 }
 function googleAdapter(el, o){
@@ -41,6 +51,7 @@ function googleAdapter(el, o){
     provider:'google',
     onMove(cb){ moveCb = cb; },
     setPins(list){
+      list = spreadSame(list);
       if (clusterer) clusterer.clearMarkers();
       Object.values(markers).forEach(m => { m.map = null; });
       markers = {};
@@ -55,10 +66,7 @@ function googleAdapter(el, o){
         });
         markers[p.id] = m; return m;
       });
-      if (window.markerClusterer){
-        clusterer = clusterer || new markerClusterer.MarkerClusterer({map, markers:[], renderer:{render:clusterRender}});
-        clusterer.addMarkers(arr);
-      } else arr.forEach(m => { m.map = map; });
+      arr.forEach(m => { m.map = map; });
     },
     fit(points, opt = {}){
       const maxZoom = opt.maxZoom || 14;
@@ -83,7 +91,7 @@ async function loadLeaflet(){
     loadCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css');
     await loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js');
   }
-  if (!L.markerClusterGroup){
+  if (false){
     loadCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css');
     loadCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css');
     try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js'); } catch (e) { /* χωρίς ομαδοποίηση */ }
@@ -93,7 +101,7 @@ function leafletAdapter(el, o){
   const map = L.map(el, {scrollWheelZoom:o.scroll !== false, zoomControl:false}).setView(o.center, o.zoom);
   L.control.zoom({position:'bottomright'}).addTo(map);
   addBaseLayer(map);
-  const layer = L.markerClusterGroup ? L.markerClusterGroup({showCoverageOnHover:false, maxClusterRadius:45}) : L.layerGroup();
+  const layer = L.layerGroup();
   map.addLayer(layer);
   if (o.scroll === false){ map.on('focus', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable()); }
   let pins = {};
@@ -101,6 +109,7 @@ function leafletAdapter(el, o){
     provider:'leaflet',
     onMove(cb){ map.on('moveend', cb); },
     setPins(list){
+      list = spreadSame(list);
       layer.clearLayers(); pins = {};
       list.forEach(p => {
         const icon = L.divIcon({className:'pin-wrap', html:p.pinHTML, iconSize:[0, 0]});
