@@ -578,3 +578,26 @@ input[type=password]:focus{outline:2px solid var(--blue);outline-offset:1px}
 .legal p,.legal li{line-height:1.75;color:#2b3f55}
 .legal ul{padding-left:1.3em}
 .legal-date{color:#7d8fa3;font-size:.9rem;margin-top:-6px}
+
+/* ---------- Καταχώρηση ακινήτου ---------- */
+.top-cta .list-cta{white-space:nowrap}
+.nav-cta{display:none}
+@media (max-width:1180px){.top-cta .list-cta{display:none}.nav-cta{display:block}}
+.lst{padding:36px 0 70px;max-width:820px}
+.lst h1{margin:0 0 6px}
+.lst-lead{color:var(--ink-soft);margin:0 0 22px}
+.lst-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+.lst-card h2{margin:0 0 14px;font-size:1.2rem}
+.lst-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.lst-grid .full{grid-column:1/-1}
+.lst-deal{display:flex;gap:10px;margin-bottom:16px}
+.lst-deal label{flex:1;cursor:pointer}
+.lst-deal input{position:absolute;opacity:0;pointer-events:none}
+.lst-deal span{display:block;text-align:center;padding:.75em;border:1.5px solid var(--line);border-radius:10px;font-weight:600}
+.lst-deal input:checked+span{border-color:var(--blue);background:rgba(0,119,200,.08);color:var(--blue)}
+.lst-deal input:focus-visible+span{box-shadow:0 0 0 3px rgba(0,119,200,.25)}
+.lst-consent{display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:.88rem;color:var(--ink-soft)}
+.lst-consent input{width:18px;height:18px;margin-top:2px;flex:none}
+.lst-consent a,.lst-hint a{color:var(--blue);text-decoration:underline}
+.lst-hint{font-size:.85rem;color:var(--ink-soft);margin:12px 0 0}
+@media (max-width:620px){.lst-grid{grid-template-columns:1fr}}

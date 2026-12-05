@@ -91,9 +91,11 @@ function injectChrome(){
         <li><a href="${pre}#ypiresies">Υπηρεσίες</a></li>
         <li><a href="${pre}#grafeio">Το γραφείο</a></li>
         <li><a href="${pre}#epikoinonia">Επικοινωνία</a></li>
+        <li class="nav-cta"><a href="katachorisi-akinitou.html"><b>Καταχώρηση ακινήτου</b></a></li>
       </ul></nav>
       <div class="top-cta">
         <a class="phone-link" href="${telHref()}">${esc(CONFIG.phone)}</a>
+        <a class="btn btn-primary btn-sm list-cta" href="katachorisi-akinitou.html">Καταχώρηση ακινήτου</a>
         <span class="au-host" id="authBtn"></span>
         <button class="menu-btn" id="menuBtn" aria-label="Μενού" aria-expanded="false">☰</button>
       </div>
@@ -110,6 +112,7 @@ function injectChrome(){
         <ul>
           <li><a href="anazitisi.html?deal=sale">Πώληση</a></li><li><a href="anazitisi.html?deal=auction">Πλειστηριασμοί</a></li>
           <li><a href="anazitisi.html?deal=rent">Ενοικίαση</a></li><li><a href="${pre}#epikoinonia">Επικοινωνία</a></li>
+          <li><a href="katachorisi-akinitou.html">Καταχώρηση ακινήτου</a></li>
         </ul>
       </div>
       <div>© ${new Date().getFullYear()} Realteg Real Estate. Όλα τα δικαιώματα διατηρούνται. <a href="politiki-aporritou.html" style="text-decoration:underline">Πολιτική απορρήτου</a> · <a href="#" style="text-decoration:underline">Cookies</a></div>
