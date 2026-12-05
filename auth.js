@@ -87,6 +87,26 @@ const HINT_KEY = 'realteg_user';
     }, 500);
   };
 
+
+  /* αποθηκευμένες αναζητήσεις: διαβάζουμε πρώτα το πιο πρόσφατο έγγραφο, ώστε να μην πατηθούν οι αλλαγές του διακομιστή (seen) */
+  A.mutateSearches = async function(fn){
+    if (!A.user) throw new Error('no-user');
+    await loadSDK();
+    const ref = userRef(), snap = await sdk.fs.getDoc(ref);
+    const cur = snap.exists() && Array.isArray(snap.data().searches) ? snap.data().searches : [];
+    const next = fn(cur.map(x => ({ ...x })));
+    if (!Array.isArray(next) || next.length > 10) throw new Error('limit');
+    await sdk.fs.setDoc(ref, { searches: next, updatedAt: sdk.fs.serverTimestamp() }, { merge: true });
+    if (A.profile) A.profile.searches = next;
+    return next;
+  };
+  A.getSearches = async function(){
+    if (!A.user) return [];
+    await loadSDK();
+    const snap = await sdk.fs.getDoc(userRef());
+    return snap.exists() && Array.isArray(snap.data().searches) ? snap.data().searches : [];
+  };
+
   A.onChange = function(cb){ listeners.push(cb); if (A.ready) cb(A.user, A.profile); };
 
   A.saveProfile = async function(data){
@@ -137,6 +157,7 @@ const HINT_KEY = 'realteg_user';
         <div class="au-who">${esc(n)}${A.user && A.user.email ? `<small>${esc(A.user.email)}</small>` : ''}</div>
         <a role="menuitem" href="logariasmos.html">Ο λογαριασμός μου</a>
         <a role="menuitem" href="logariasmos.html#apothikeumena">Αποθηκευμένα ακίνητα</a>
+        <a role="menuitem" href="logariasmos.html#anazitiseis">Αποθηκευμένες αναζητήσεις</a>
         <button type="button" role="menuitem" id="auOut">Αποσύνδεση</button>
       </div>`;
     const btn = $('#auUser'), menu = $('#auMenu');

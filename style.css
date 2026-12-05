@@ -601,3 +601,13 @@ input[type=password]:focus{outline:2px solid var(--blue);outline-offset:1px}
 .lst-consent a,.lst-hint a{color:var(--blue);text-decoration:underline}
 .lst-hint{font-size:.85rem;color:var(--ink-soft);margin:12px 0 0}
 @media (max-width:620px){.lst-grid{grid-template-columns:1fr}}
+
+/* ---------- Αποθηκευμένες αναζητήσεις ---------- */
+.acc-searches{margin-top:24px}
+.sr-row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.sr-row:first-child{border-top:0}
+.sr-main{flex:1;min-width:200px}
+.sr-main a{text-decoration:none;color:var(--ink)}
+.sr-main a:hover{color:var(--blue)}
+.sr-alert{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600;cursor:pointer;white-space:nowrap;margin:0!important}
+.sr-alert input{width:18px;height:18px}

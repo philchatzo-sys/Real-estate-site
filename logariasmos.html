@@ -52,6 +52,13 @@
         </section>
       </div>
 
+      <section class="acc-card acc-searches" id="anazitiseis">
+        <h2>Αποθηκευμένες αναζητήσεις <span class="acc-count" id="srCount"></span></h2>
+        <p class="form-note" id="srVerify" hidden>Για να λαμβάνετε ειδοποιήσεις email πρέπει πρώτα να επιβεβαιώσετε το email σας.</p>
+        <div id="srList"></div>
+        <p class="form-note">Οι ειδοποιήσεις στέλνονται το πολύ μία φορά την ημέρα, μόνο όταν υπάρχουν νέα ακίνητα που ταιριάζουν. Μπορείτε να τις απενεργοποιήσετε ανά αναζήτηση οποιαδήποτε στιγμή. Αποθηκεύστε μια αναζήτηση από τη σελίδα <a href="anazitisi.html?deal=sale" style="text-decoration:underline">αναζήτησης</a>.</p>
+      </section>
+
       <section class="acc-danger">
         <h2>Διαγραφή λογαριασμού</h2>
         <p>Αν διαγράψετε τον λογαριασμό σας, αφαιρούνται οριστικά τα στοιχεία σας και τα αποθηκευμένα ακίνητα. Η ενέργεια δεν αναιρείται. Περισσότερα στην <a href="politiki-aporritou.html">Πολιτική Απορρήτου</a>.</p>
@@ -100,6 +107,35 @@ RT_AUTH.onChange((u, prof) => {
   if (location.hash === '#apothikeumena') $('#apothikeumena').scrollIntoView();
 });
 RT_AUTH.ensure().catch(() => { show('accGuest'); });
+
+
+/* ---------- αποθηκευμένες αναζητήσεις ---------- */
+let searches = [];
+const escA = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderSearches(){
+  $('#srCount').textContent = searches.length ? '(' + searches.length + ')' : '';
+  $('#srList').innerHTML = searches.length ? searches.map(s => `<div class="sr-row" data-id="${escA(s.id)}">
+      <div class="sr-main"><a href="anazitisi.html?${escA(s.q)}"><b>${escA(s.name)}</b></a></div>
+      <label class="sr-alert"><input type="checkbox" data-act="alert" ${s.alerts ? 'checked' : ''}> Ειδοποίηση email</label>
+      <button type="button" class="btn btn-ghost btn-sm" data-act="del">Διαγραφή</button>
+    </div>`).join('') : '<div class="empty"><p style="margin:0">Δεν έχετε αποθηκευμένες αναζητήσεις ακόμα. Κάντε μια αναζήτηση και πατήστε «Αποθήκευση αναζήτησης».</p></div>';
+}
+$('#srList').addEventListener('click', async e => {
+  const row = e.target.closest('.sr-row'), act = e.target.dataset && e.target.dataset.act; if (!row || !act) return;
+  const id = row.dataset.id;
+  try {
+    if (act === 'del'){ if (!confirm('Να διαγραφεί αυτή η αναζήτηση;')) return; searches = await RT_AUTH.mutateSearches(l => l.filter(x => x.id !== id)); }
+    if (act === 'alert'){ const on = e.target.checked; searches = await RT_AUTH.mutateSearches(l => l.map(x => x.id === id ? { ...x, alerts:on } : x)); }
+    renderSearches();
+  } catch(x){ alert('Η αλλαγή δεν αποθηκεύτηκε. Δοκιμάστε ξανά.'); RT_AUTH.getSearches().then(l => { searches = l; renderSearches(); }); }
+});
+RT_AUTH.onChange(async u => {
+  if (!u) return;
+  $('#srVerify').hidden = u.emailVerified || !u.email;
+  try { searches = await RT_AUTH.getSearches(); } catch(e){ searches = []; }
+  renderSearches();
+  if (location.hash === '#anazitiseis') $('#anazitiseis').scrollIntoView();
+});
 
 $('#accLogin').onclick = () => RT_AUTH.open('login');
 $('#accOut').onclick = async () => { await RT_AUTH.signOut(); location.href = 'index.html'; };

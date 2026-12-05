@@ -1,4 +1,12 @@
 {
-  "functions": { "api/properties-js.js": { "maxDuration": 30 } },
-  "rewrites": [{ "source": "/ilist.js", "destination": "/api/properties-js" }]
+  "functions": {
+    "api/properties-js.js": { "maxDuration": 30 },
+    "api/alerts.js": { "maxDuration": 60, "includeFiles": "*.js" }
+  },
+  "rewrites": [
+    { "source": "/ilist.js", "destination": "/api/properties-js" }
+  ],
+  "crons": [
+    { "path": "/api/alerts", "schedule": "0 7 * * *" }
+  ]
 }

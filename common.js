@@ -448,6 +448,23 @@ function stateFromQuery(q){
   if (SORTS.includes(q.get('sort'))) st.sort = q.get('sort');
   return st;
 }
+const fmtEur = n => new Intl.NumberFormat('el-GR').format(+n) + '€';
+function describeSearch(st){
+  const parts = [DEALS[st.deal] ? DEALS[st.deal].label : 'Πώληση'];
+  if (st.type) parts.push(st.type);
+  if (st.sub) parts.push(st.sub);
+  if (st.area) parts.push(st.area);
+  if (st.pmin && st.pmax) parts.push(fmtEur(st.pmin) + ' – ' + fmtEur(st.pmax));
+  else if (st.pmax) parts.push('έως ' + fmtEur(st.pmax));
+  else if (st.pmin) parts.push('από ' + fmtEur(st.pmin));
+  if (st.smin && st.smax) parts.push(st.smin + '–' + st.smax + ' τ.μ.');
+  else if (st.smin) parts.push('από ' + st.smin + ' τ.μ.');
+  else if (st.smax) parts.push('έως ' + st.smax + ' τ.μ.');
+  if (st.beds) parts.push(st.beds + '+ υπνοδωμάτια');
+  if (st.baths) parts.push(st.baths + '+ μπάνια');
+  if (st.year) parts.push('από το ' + st.year);
+  return parts.join(' · ');
+}
 function queryFromState(st){
   const q = new URLSearchParams({deal: st.deal || 'sale'});
   for (const k of ['area','type','sub','pmin','pmax','smin','smax','beds','baths','year']) if (st[k]) q.set(k, st[k]);

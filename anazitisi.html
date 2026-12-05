@@ -39,6 +39,7 @@
               <button type="button" class="linkbtn" id="sortClear">Καθαρισμός ταξινόμησης</button>
             </div>
           </div>
+          <button class="btn btn-ghost btn-sm" id="saveSearch" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg> Αποθήκευση αναζήτησης</button>
           <button class="btn btn-ghost btn-sm" id="favOnly" aria-pressed="false">♥ Αγαπημένα (<span id="favCount">0</span>)</button>
         </span>
       </div>
@@ -67,7 +68,7 @@ $('#searchMount').innerHTML = searchFormHTML({compact:true});
 
 const st = stateFromQuery(new URLSearchParams(location.search));
 let map = null;
-let userMoved = false, fitUntil = 0;   /* το φίλτρο ορίων χάρτη ενεργοποιείται μόνο όταν ο χρήστης μετακινήσει/ζουμάρει τον χάρτη */
+let userMoved = false, fitUntil = 0, lastGesture = 0;   /* το φίλτρο ορίων χάρτη ενεργοποιείται μόνο όταν ο χρήστης μετακινήσει/ζουμάρει τον χάρτη */
 const moveBox = $('#moveSearch');
 
 /* ---------- δεδομένα ---------- */
@@ -88,7 +89,8 @@ async function initMap(){
     return;
   }
   map = m;
-  map.onMove(() => { if (Date.now() > fitUntil) userMoved = true; if (moveBox.checked) renderList(); });
+  ['pointerdown','touchstart','wheel','mousedown'].forEach(ev => $('#map').addEventListener(ev, () => { lastGesture = Date.now(); }, {passive:true}));
+  map.onMove(() => { if (Date.now() > fitUntil && Date.now() - lastGesture < 4000) userMoved = true; if (moveBox.checked) renderList(); });
   window.addEventListener('resize', () => map.resize());
   renderMap(true); renderList();
 }
@@ -187,6 +189,63 @@ moveBox.onchange = () => { if (moveBox.checked) userMoved = true; renderList(); 
 $('#grid').addEventListener('click', e => { if (e.target.id === 'showAll'){ moveBox.checked = false; renderList(); } });
 bindFavs($('#grid'), renderList);
 window.addEventListener('rt:favs', renderList);
+/* ---------- αποθήκευση αναζήτησης + ειδοποιήσεις email ---------- */
+let ssModal = null, pendingSave = false;
+const searchQuery = () => { const s2 = {...st, sort:'new', favOnly:false}; return queryFromState(s2); };
+function openSaveSearch(){
+  if (!ssModal){
+    ssModal = document.createElement('div'); ssModal.className = 'au-back'; ssModal.hidden = true;
+    ssModal.innerHTML = `<div class="au-modal" role="dialog" aria-modal="true" aria-labelledby="ssTitle">
+      <button type="button" class="au-x" id="ssClose" aria-label="Κλείσιμο">✕</button>
+      <h2 id="ssTitle">Αποθήκευση αναζήτησης</h2>
+      <p class="au-sub">Θα τη βρίσκετε στον λογαριασμό σας και μπορούμε να σας ειδοποιούμε όταν μπαίνει νέο ακίνητο που ταιριάζει.</p>
+      <form id="ssForm" novalidate>
+        <label for="ssName">Όνομα αναζήτησης</label><input type="text" id="ssName" maxlength="120">
+        <label class="au-chk"><input type="checkbox" id="ssAlert" checked> <span>Στείλτε μου email όταν προστίθενται νέα ακίνητα που ταιριάζουν (το πολύ μία φορά την ημέρα).</span></label>
+        <div class="form-note" id="ssVerify" hidden>Για να λαμβάνετε ειδοποιήσεις πρέπει να έχετε επιβεβαιώσει το email σας. Ελέγξτε τα εισερχόμενά σας για το μήνυμα επιβεβαίωσης.</div>
+        <div class="au-err" id="ssErr" role="alert" hidden></div>
+        <div class="au-ok" id="ssOk" role="status" hidden></div>
+        <button class="btn btn-primary au-submit" type="submit" id="ssSave">Αποθήκευση</button>
+        <a class="au-link" id="ssMine" href="logariasmos.html#anazitiseis" hidden>Δείτε τις αναζητήσεις μου</a>
+      </form></div>`;
+    document.body.appendChild(ssModal);
+    const close = () => { ssModal.hidden = true; document.body.classList.remove('au-open'); };
+    ssModal.addEventListener('mousedown', e => { if (e.target === ssModal) close(); });
+    $('#ssClose').onclick = close;
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ssModal.hidden) close(); });
+    $('#ssForm').onsubmit = async e => {
+      e.preventDefault();
+      const err = $('#ssErr'), ok = $('#ssOk'); err.hidden = ok.hidden = true;
+      const q = searchQuery(), seen = PROPERTIES.filter(p => matchesProp(p, {...st, favOnly:false})).map(p => String(p.id)).slice(0, 500);
+      const item = { id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: ($('#ssName').value.trim() || describeSearch(st)).slice(0, 120), q, alerts: $('#ssAlert').checked, seen, createdAt: Date.now() };
+      $('#ssSave').disabled = true;
+      try {
+        await RT_AUTH.mutateSearches(list => {
+          if (list.some(x => x.q === q)) return list.map(x => x.q === q ? { ...x, name:item.name, alerts:item.alerts } : x);
+          if (list.length >= 10) throw new Error('limit');
+          return [...list, item];
+        });
+        ok.textContent = 'Η αναζήτηση αποθηκεύτηκε' + (item.alerts ? ' και θα σας ειδοποιούμε για νέα ακίνητα.' : '.');
+        ok.hidden = false; $('#ssMine').hidden = false;
+      } catch(x){
+        err.textContent = x && x.message === 'limit' ? 'Μπορείτε να αποθηκεύσετε έως 10 αναζητήσεις. Διαγράψτε μία από τον λογαριασμό σας.' : 'Η αποθήκευση απέτυχε. Δοκιμάστε ξανά.';
+        err.hidden = false;
+      } finally { $('#ssSave').disabled = false; }
+    };
+  }
+  $('#ssName').value = describeSearch(st);
+  $('#ssAlert').checked = true; $('#ssErr').hidden = $('#ssOk').hidden = true; $('#ssMine').hidden = true;
+  $('#ssVerify').hidden = !RT_AUTH.user || RT_AUTH.user.emailVerified;
+  ssModal.hidden = false; document.body.classList.add('au-open');
+  setTimeout(() => $('#ssName').focus(), 30);
+}
+$('#saveSearch').onclick = async () => {
+  try { await RT_AUTH.ensure(); } catch(e){ alert('Δεν ήταν δυνατή η φόρτωση της υπηρεσίας σύνδεσης. Ελέγξτε τη σύνδεσή σας στο internet.'); return; }
+  if (!RT_AUTH.user){ pendingSave = true; RT_AUTH.open('signup'); return; }
+  openSaveSearch();
+};
+RT_AUTH.onChange(u => { if (u && pendingSave){ pendingSave = false; openSaveSearch(); } });
+
 $('#grid').addEventListener('mouseover', e => { const c = e.target.closest('.card'); if (c) highlight(c.dataset.id, true); });
 $('#grid').addEventListener('mouseout', e => { const c = e.target.closest('.card'); if (c) highlight(c.dataset.id, false); });
 $('#exploreBtn').onclick = () => {
