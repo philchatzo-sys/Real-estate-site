@@ -32,12 +32,12 @@
       <div class="hs-bar">
         <div class="hs-type">
           <button type="button" id="typeBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="typeMenu">
-            <svg class="ico" id="typeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-            <span id="typeLabel">Κατοικία</span>
+            <svg class="ico" id="typeIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            <span id="typeLabel">Όλα τα ακίνητα</span>
             <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
           </button>
           <ul class="hs-menu" id="typeMenu" role="listbox" aria-label="Τύπος ακινήτου" hidden></ul>
-          <input type="hidden" id="sType" value="Κατοικία">
+          <input type="hidden" id="sType" value="">
         </div>
         <span class="hs-sep" aria-hidden="true"></span>
         <label class="hs-field">
@@ -214,8 +214,9 @@
 <script>
 injectChrome();
 const st = newState();
-st.type = 'Κατοικία';
+st.type = '';
 const HERO_TYPES = [
+  {label:'Όλα τα ακίνητα', value:'',            icon:`<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>`},
   {label:'Κατοικία',      value:'Κατοικία',      icon:`<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>`},
   {label:'Επαγγελματικό', value:'Επαγγελματικά', icon:`<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/>`},
   {label:'Γη',            value:'Γη',            icon:`<path d="M2 20l7-12 4 7 3-4 6 9z"/>`}
