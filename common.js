@@ -18,7 +18,7 @@ const TYPES = [
 const typeLabel = p => (TYPES.find(t => t.key === p.type) || {one:p.type}).one;
 const propUrl = p => 'akinito.html?id=' + encodeURIComponent(p.id);
 const telHref = n => { const d = (n || CONFIG.phone).replace(/[^\d+]/g, ''); return 'tel:' + (d.startsWith('+') ? d : '+30' + d); };
-const allPhones = () => [CONFIG.phone, ...(CONFIG.mobiles || [])];
+const allPhones = () => [CONFIG.phone, ...[...(CONFIG.mobiles || [])].sort()];   // σταθερό πρώτα, μετά τα κινητά (690… πριν το 693…)
 
 function daysUntil(d){
   const today = new Date(); today.setHours(0,0,0,0);
@@ -94,7 +94,6 @@ function injectChrome(){
         <li class="nav-cta"><a href="katachorisi-akinitou.html"><b>Καταχώρηση ακινήτου</b></a></li>
       </ul></nav>
       <div class="top-cta">
-        <a class="phone-link" href="${telHref()}">${esc(CONFIG.phone)}</a>
         <a class="btn btn-primary btn-sm list-cta" href="katachorisi-akinitou.html">Καταχώρηση ακινήτου</a>
         <span class="au-host" id="authBtn"></span>
         <button class="menu-btn" id="menuBtn" aria-label="Μενού" aria-expanded="false">☰</button>
@@ -106,17 +105,35 @@ function injectChrome(){
   }
   const f = $('#siteFooter');
   if (f){
-    f.innerHTML = `<div class="wrap">
-      <div class="cols">
-        <div><b style="color:#fff;font-family:var(--head);letter-spacing:.15em">REALTEG REAL ESTATE</b><br>${esc(CONFIG.address)}<br>${allPhones().map(n => `<a href="${telHref(n)}" style="color:inherit">${esc(n)}</a>`).join(' · ')} · ${esc(CONFIG.email)}</div>
-        <ul>
-          <li><a href="anazitisi.html?deal=sale">Πώληση</a></li><li><a href="anazitisi.html?deal=auction">Πλειστηριασμοί</a></li>
-          <li><a href="anazitisi.html?deal=rent">Ενοικίαση</a></li><li><a href="${pre}#epikoinonia">Επικοινωνία</a></li>
-          <li><a href="katachorisi-akinitou.html">Καταχώρηση ακινήτου</a></li>
-        </ul>
+    f.className = 'foot';
+    f.innerHTML = `<div class="wrap foot-grid">
+      <div class="f-brand">
+        <a class="brand" href="${pre || 'index.html'}#top" id="brandF" aria-label="Realteg Real Estate, αρχική">
+          <img src="logo.png" alt="Realteg" onerror="document.getElementById('brandF').classList.add('nologo')">
+          <span class="wordmark">REALTEG</span>
+        </a>
+        <p>${esc(CONFIG.address)}</p>
       </div>
-      <div>© ${new Date().getFullYear()} Realteg Real Estate. Όλα τα δικαιώματα διατηρούνται. <a href="politiki-aporritou.html" style="text-decoration:underline">Πολιτική απορρήτου</a> · <a href="#" style="text-decoration:underline">Cookies</a></div>
-    </div>`;
+      <nav class="f-links" aria-label="Σύνδεσμοι">
+        <ul>
+          <li><a href="anazitisi.html?deal=sale">Πώληση</a></li>
+          <li><a href="anazitisi.html?deal=auction">Πλειστηριασμοί</a></li>
+          <li><a href="anazitisi.html?deal=rent">Ενοικίαση</a></li>
+          <li><a href="${pre}#grafeio">Το γραφείο</a></li>
+          <li><a href="katachorisi-akinitou.html" class="hl">Καταχώρηση ακινήτου</a></li>
+        </ul>
+      </nav>
+      <div class="f-contact">
+        <h3>Επικοινωνήστε μαζί μας</h3>
+        <a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a>
+        <div class="f-phones">${allPhones().map(n => `<a href="${telHref(n)}">${esc(n)}</a>`).join('')}</div>
+        <small>${esc(CONFIG.hours)}</small>
+      </div>
+    </div>
+    <div class="f-bar"><div class="wrap">
+      <span>© ${new Date().getFullYear()} Realteg Real Estate. Όλα τα δικαιώματα διατηρούνται.</span>
+      <a href="politiki-aporritou.html">Πολιτική Απορρήτου</a>
+    </div></div>`;
   }
 }
 

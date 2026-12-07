@@ -291,7 +291,7 @@ window.addEventListener('rt:favs', renderRecent);
 renderRecent();
 
 $('#contactList').innerHTML = `
-  <li><span class="k">Τηλέφωνα</span><span>${allPhones().map(n => `<a href="${telHref(n)}">${esc(n)}</a>`).join(' · ')}</span></li>
+  <li><span class="k">Τηλέφωνα</span><span class="phones">${allPhones().map(n => `<a href="${telHref(n)}">${esc(n)}</a>`).join('')}</span></li>
   <li><span class="k">Email</span><a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a></li>
   <li><span class="k">Διεύθυνση</span><span>${esc(CONFIG.address)}</span></li>
   <li><span class="k">Ωράριο</span><span>${esc(CONFIG.hours)}</span></li>

@@ -204,19 +204,34 @@ section{padding:72px 0}
 .band form{background:#fff;color:var(--ink);padding:18px;border-radius:var(--radius);display:grid;gap:10px}
 .contact{display:grid;grid-template-columns:.8fr 1.2fr;gap:36px}
 @media(max-width:920px){.contact{grid-template-columns:1fr}}
-.contact ul{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.contact ul{list-style:none;padding:0;margin:0;display:grid;gap:10px;align-content:start}
 .contact li{display:flex;gap:12px;align-items:start}
-.contact li span.k{min-width:96px;font-weight:600}
+.contact li span.k{min-width:88px;font-weight:600}
+.contact .phones{display:grid;gap:2px}
+.contact .phones a{font-weight:600;text-decoration:none}
 .contact form{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px;display:grid;gap:12px}
 .form-note{font-size:.85rem;color:var(--ink-soft);margin:0}
 .ok{color:#0a7a3d;font-weight:600}
 
 /* footer */
-footer{background:#06213d;color:#b9cde0;padding:44px 0 28px;font-size:.92rem}
-footer .cols{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:24px}
-footer a{text-decoration:none}
-footer a:hover{color:#fff}
-footer ul{list-style:none;margin:0;padding:0;display:flex;gap:18px;flex-wrap:wrap}
+footer.foot{background:#eef2f6;color:var(--ink);padding:0;font-size:.95rem;margin-top:30px}
+.foot a{text-decoration:none;color:inherit}
+.foot a:hover{color:var(--blue)}
+.foot-grid{display:grid;grid-template-columns:1.1fr 1fr 1.1fr;gap:40px;padding:48px 0 40px;align-items:start}
+.f-brand .brand img{height:52px;mix-blend-mode:multiply}
+.f-brand p{margin:14px 0 0;color:var(--ink-soft);max-width:26ch}
+.f-links ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.f-links a{font-weight:500}
+.f-links a.hl{color:var(--blue);font-weight:600}
+.f-contact h3{margin:0 0 12px;font:700 1.05rem var(--head);color:var(--blue)}
+.f-contact>a{display:block;margin-bottom:10px}
+.f-phones{display:grid;gap:4px;margin-bottom:10px}
+.f-phones a{font-weight:700;font-size:1.05rem;width:max-content}
+.f-contact small{color:var(--ink-soft);display:block;line-height:1.4}
+.f-bar{border-top:1px solid #d5dde6;background:#eef2f6;font-size:.88rem;color:var(--ink-soft)}
+.f-bar .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:18px;padding-bottom:18px}
+.f-bar a{text-decoration:underline}
+@media(max-width:820px){.foot-grid{grid-template-columns:1fr;gap:28px;padding:36px 0 28px}}
 
 /* property page */
 .crumbs{padding:20px 0 0;font-size:.92rem}
