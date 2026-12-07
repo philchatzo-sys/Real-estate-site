@@ -221,11 +221,34 @@ function bindSliders(container){
     new Image().src = imgs[(i + 1) % n];
   });
 }
+/* Η αποθήκευση ακινήτου στα αγαπημένα απαιτεί λογαριασμό· η αφαίρεση ενός ήδη αποθηκευμένου επιτρέπεται πάντα.
+   Αν ο επισκέπτης δεν είναι συνδεδεμένος, ανοίγει η εγγραφή και μετά τη σύνδεση ολοκληρώνεται αυτόματα η αποθήκευση. */
+let pendingFav = null, pendingHook = false;
+function requireAccount(id, action){
+  if (favs.has(id)) return action();
+  const A = window.RT_AUTH;
+  if (!A || !A.ensure) return action();            // αν δεν φορτώθηκε το auth.js, δεν μπλοκάρουμε τη λειτουργία
+  if (!pendingHook){
+    pendingHook = true;
+    A.cancelPending = () => { pendingFav = null; };
+    A.onChange(u => { if (u && pendingFav){ const f = pendingFav; pendingFav = null; f(); } });
+  }
+  A.ensure().then(() => {
+    const go = () => {
+      if (A.user) return action();
+      pendingFav = action;
+      A.open('signup', 'Για να αποθηκεύσετε ακίνητα στα αγαπημένα χρειάζεται λογαριασμός. Είναι δωρεάν και παίρνει λίγα δευτερόλεπτα.');
+    };
+    if (A.ready) return go();
+    let n = 0; const w = setInterval(() => { if (A.ready || ++n > 80){ clearInterval(w); go(); } }, 60);
+  }).catch(() => alert('Δεν ήταν δυνατή η φόρτωση της υπηρεσίας σύνδεσης. Ελέγξτε τη σύνδεσή σας στο internet και δοκιμάστε ξανά.'));
+}
 function bindFavs(container, rerender){
   container.addEventListener('click', e => {
     const f = e.target.closest('[data-fav]');
     if (!f) return;
-    const id = f.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); rerender();
+    const id = f.dataset.fav;
+    requireAccount(id, () => { favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); rerender(); });
   });
   bindSliders(container);
 }

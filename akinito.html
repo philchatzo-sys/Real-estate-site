@@ -96,7 +96,7 @@ function initActions(){
     $('#shMore').onclick = async () => { closeMenu(); try { await navigator.share({title: shareText, text: shareText, url: shareUrl}); } catch(e){} };
   }
   const sync = () => { const on = favs.has(p.id); $('#saveBtn').setAttribute('aria-pressed', on); $('#saveLbl').textContent = on ? 'Αποθηκεύτηκε' : 'Αποθήκευση'; };
-  $('#saveBtn').onclick = () => { favs.has(p.id) ? favs.delete(p.id) : favs.add(p.id); saveFavs(); sync(); toast(favs.has(p.id) ? 'Αποθηκεύτηκε στα αγαπημένα' : 'Αφαιρέθηκε από τα αγαπημένα'); };
+  $('#saveBtn').onclick = () => requireAccount(p.id, () => { favs.has(p.id) ? favs.delete(p.id) : favs.add(p.id); saveFavs(); sync(); toast(favs.has(p.id) ? 'Αποθηκεύτηκε στα αγαπημένα' : 'Αφαιρέθηκε από τα αγαπημένα'); });
   sync();
   window.addEventListener('rt:favs', sync);
 }

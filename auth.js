@@ -81,6 +81,7 @@ const HINT_KEY = 'realteg_user';
     if (!A.user || !sdk) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(() => {
+      if (!A.user) return;                       // αν αποσυνδέθηκε στο μεταξύ, δεν γράφουμε τίποτα
       const arr = [...localFavs()].map(String).slice(0, 300);
       sdk.fs.setDoc(userRef(), { favs: arr, updatedAt: sdk.fs.serverTimestamp() }, { merge: true }).catch(e => console.warn('Firestore:', e && e.message));
       if (A.profile) A.profile.favs = arr;
@@ -220,9 +221,14 @@ const HINT_KEY = 'realteg_user';
     e.hidden = !err; e.textContent = err || ''; o.hidden = !ok; o.textContent = ok || '';
   }
   function busy(on){ modal.querySelectorAll('button, input').forEach(el => { if (el.id !== 'auClose') el.disabled = on; }); }
-  function close(){ if (modal) modal.hidden = true; document.body.classList.remove('au-open'); }
-  A.open = function(m){
+  function close(){
+    if (modal) modal.hidden = true; document.body.classList.remove('au-open');
+    setTimeout(() => { if (!A.user && A.cancelPending) A.cancelPending(); }, 1500);   // αν έκλεισε χωρίς σύνδεση, ξεχνάμε το εκκρεμές αγαπημένο
+  }
+  const DEFAULT_SUB = 'Αποθηκεύστε ακίνητα και βρείτε τα σε οποιαδήποτε συσκευή.';
+  A.open = function(m, reason){
     if (!modal) build();
+    $('#auSub').textContent = reason || DEFAULT_SUB;
     setMode(m === 'signup' ? 'signup' : 'login');
     modal.hidden = false; document.body.classList.add('au-open');
     loadSDK().catch(() => msg('Δεν ήταν δυνατή η φόρτωση της υπηρεσίας σύνδεσης. Ελέγξτε τη σύνδεσή σας στο internet.'));
