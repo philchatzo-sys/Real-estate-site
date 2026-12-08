@@ -626,3 +626,10 @@ input[type=password]:focus{outline:2px solid var(--blue);outline-offset:1px}
 .sr-main a:hover{color:var(--blue)}
 .sr-alert{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600;cursor:pointer;white-space:nowrap;margin:0!important}
 .sr-alert input{width:18px;height:18px}
+
+/* ---------- Κουμπί γλώσσας + απόκρυψη της μπάρας του Google Translate ---------- */
+.lang-btn{font:700 .8rem var(--body);letter-spacing:.04em;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:.5em .85em;cursor:pointer;line-height:1}
+.lang-btn:hover{border-color:var(--blue);color:var(--blue)}
+.goog-te-banner-frame,.goog-te-balloon-frame,#goog-gt-tt,.goog-te-gadget-icon,.skiptranslate>iframe{display:none!important}
+body{top:0!important}
+.goog-text-highlight{background:none!important;box-shadow:none!important}

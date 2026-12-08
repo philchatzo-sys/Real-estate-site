@@ -74,6 +74,32 @@ function initMega(){
     li.addEventListener('keydown', e => { if (e.key === 'Escape'){ close(li); a.focus(); } });
   });
 }
+/* ---------- Αγγλική μετάφραση (Google Translate) ----------
+   Το σενάριο της Google φορτώνεται ΜΟΝΟ αν ο επισκέπτης πατήσει «EN». Η επιλογή κρατιέται με το cookie googtrans. */
+const langOn = () => /(?:^|;\s*)googtrans=\/el\/en/.test(document.cookie);
+function setLang(on){
+  const host = location.hostname, parts = host.split('.'), root = parts.length > 2 ? parts.slice(-2).join('.') : host;
+  ['', 'domain=' + host, 'domain=.' + root].forEach(d => {
+    document.cookie = 'googtrans=' + (on ? '/el/en' : '') + '; path=/; ' + d + (on ? '' : '; expires=Thu, 01 Jan 1970 00:00:00 GMT');
+  });
+}
+function loadTranslate(){
+  if (window.__gtLoaded) return; window.__gtLoaded = true;
+  const h = document.createElement('div'); h.id = 'google_translate_element'; h.style.display = 'none'; document.body.appendChild(h);
+  window.googleTranslateElementInit = () => new google.translate.TranslateElement({ pageLanguage: 'el', includedLanguages: 'en', autoDisplay: false }, 'google_translate_element');
+  const s = document.createElement('script'); s.async = true;
+  s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+  document.body.appendChild(s);
+}
+function initLang(){
+  const on = langOn(), btn = document.getElementById('langBtn');
+  if (btn){
+    btn.textContent = on ? 'ΕΛ' : 'EN';
+    btn.title = on ? 'Επιστροφή στα Ελληνικά' : 'View this page in English';
+    btn.onclick = () => { setLang(!on); location.reload(); };
+  }
+  if (on) loadTranslate();
+}
 function injectChrome(){
   const pre = document.body.dataset.page === 'home' ? '' : 'index.html';
   const h = $('#siteHeader');
@@ -95,6 +121,7 @@ function injectChrome(){
       </ul></nav>
       <div class="top-cta">
         <a class="btn btn-primary btn-sm list-cta" href="katachorisi-akinitou.html">Καταχώρηση ακινήτου</a>
+        <button type="button" class="lang-btn notranslate" translate="no" id="langBtn" aria-label="Language">EN</button>
         <span class="au-host" id="authBtn"></span>
         <button class="menu-btn" id="menuBtn" aria-label="Μενού" aria-expanded="false">☰</button>
       </div>
@@ -135,6 +162,7 @@ function injectChrome(){
       <a href="politiki-aporritou.html">Πολιτική Απορρήτου</a>
     </div></div>`;
   }
+  initLang();
 }
 
 /* ---------- φόρμες ---------- */
