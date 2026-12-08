@@ -132,13 +132,14 @@ if (!p){
   buildCrumbs();
   initActions();
 
+  const listingUrl = new URL('akinito.html?id=' + encodeURIComponent(p.id), location.href).href;
   const ppsqm = p.sqm > 0 && p.deal !== 'rent' ? Math.round(p.price / p.sqm) : null;
   const ppsqmLabel = p.deal === 'auction' ? 'Τιμή εκκίνησης ανά τ.μ.' : (p.deal === 'rent' ? 'Μίσθωμα ανά τ.μ.' : 'Τιμή ανά τ.μ.');
   const spec = [
     ['Κωδικός', p.id], ['Κατηγορία', DEALS[p.deal].label], ['Τύπος', typeLabel(p)], ['Περιοχή', p.area], ['Επιφάνεια', p.sqm + ' τ.μ.'], ppsqm ? [ppsqmLabel, eur(ppsqm) + '/τ.μ.' + (p.deal === 'rent' ? ' τον μήνα' : '')] : null,
     p.beds ? ['Υπνοδωμάτια', p.beds] : null, p.baths ? ['Μπάνια', p.baths] : null,
     p.floor && p.floor !== '-' ? ['Όροφος', p.floor] : null, p.year ? ['Έτος κατασκευής', p.year] : null,
-    p.energy && p.energy !== '-' ? ['Ενεργειακή κλάση', p.energy] : null
+    p.deal !== 'auction' && p.energy && p.energy !== '-' ? ['Ενεργειακή κλάση', p.energy] : null
   ].filter(Boolean).map(([k, v]) => `<div><b>${k}</b>${esc(v)}</div>`).join('');
 
   let auction = '';
@@ -169,6 +170,9 @@ if (!p){
     <aside class="side">
       <h3 style="margin:0">Ενδιαφέρεστε για αυτό το ακίνητο;</h3>
       <form data-subject="Ενδιαφέρον για ακίνητο ${esc(p.id)}">
+        <input type="hidden" name="Σύνδεσμος αγγελίας" value="${esc(listingUrl)}">
+        <input type="hidden" name="Κωδικός ακινήτου" value="${esc(p.id)}">
+        <input type="hidden" name="Ακίνητο" value="${esc(p.title + ', ' + p.area + ' (' + DEALS[p.deal].label + ', ' + eur(p.price) + ')')}">
         <input type="text" name="name" placeholder="Ονοματεπώνυμο" required aria-label="Ονοματεπώνυμο">
         <input type="tel" name="phone" placeholder="Τηλέφωνο" required aria-label="Τηλέφωνο">
         <input type="email" name="email" placeholder="Email" aria-label="Email">
@@ -177,7 +181,7 @@ if (!p){
         <p class="form-note"></p>
       </form>
       ${allPhones().map(n => `<a class="btn btn-ghost" href="${telHref(n)}">Κλήση: ${esc(n)}</a>`).join('')}
-      ${CONFIG.whatsapp ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Ενδιαφέρομαι για το ακίνητο ' + p.id)}">WhatsApp</a>` : ''}
+      ${CONFIG.whatsapp ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Ενδιαφέρομαι για το ακίνητο ' + p.id + ': ' + listingUrl)}">WhatsApp</a>` : ''}
     </aside>
   </div>`;
   bindForms(root);
