@@ -115,7 +115,9 @@
     <div class="wl-card">
       <div class="wl-head">
         <span class="wl-av" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
-        <div class="wl-who"><b id="wlTitle">Καλώς ήρθατε!</b><a href="#" id="wlLogin" hidden>Είσοδος / Εγγραφή</a></div>
+        <div class="wl-who"><b id="wlTitle">Συνεχίστε από εκεί που σταματήσατε</b>
+          <span class="wl-sub" id="wlSub">Συνδεθείτε για να βλέπετε τις τελευταίες αναζητήσεις σας, να αποθηκεύετε αγαπημένα και να λαμβάνετε email μόλις βρεθεί νέο ακίνητο που ταιριάζει στα κριτήρια σας.</span></div>
+        <div class="wl-cta" id="wlLogin" hidden><button class="btn btn-blue" type="button" id="wlSignup">Δημιουργία λογαριασμού, δωρεάν</button><a href="#" id="wlHave">Έχετε ήδη λογαριασμό; Σύνδεση</a></div>
         <a class="wl-more" id="wlAcc" href="logariasmos.html#anazitiseis" hidden>Οι αναζητήσεις μου</a>
       </div>
       <div class="wl-body" id="wlBody" hidden>
@@ -355,7 +357,8 @@ bindForms(document);
     readRecent().forEach(r => { if (r && r.q && !have.has(r.q)){ have.add(r.q); items.push({ q: r.q }); } });
     const html = items.slice(0, 8).map(card).filter(Boolean).join('');
     const first = user ? (user.displayName || (profile && profile.name) || '').split(' ')[0] : '';
-    $('#wlTitle').textContent = user ? (html ? 'Καλώς ήρθατε πάλι' : 'Καλώς ήρθατε') + (first ? ', ' + first : '') + '!' : (html ? 'Καλώς ήρθατε πάλι!' : 'Καλώς ήρθατε!');
+    $('#wlTitle').textContent = user ? 'Καλώς ήρθατε πάλι' + (first ? ', ' + first : '') + '!' : 'Συνεχίστε από εκεί που σταματήσατε';
+    $('#wlSub').hidden = !!user;
     $('#wlLogin').hidden = !!user; $('#wlAcc').hidden = !user;
     $('#wlBody').hidden = !html; $('#wlRail').innerHTML = html;
     sec.hidden = !(html || !user);                    // συνδεδεμένος χωρίς αναζητήσεις: δεν χρειάζεται κάρτα
@@ -365,7 +368,8 @@ bindForms(document);
   function updNext(){ next.hidden = rail.scrollWidth - rail.clientWidth - rail.scrollLeft < 8; }
   next.onclick = () => rail.scrollBy({ left: rail.clientWidth * .8, behavior: 'smooth' });
   rail.addEventListener('scroll', updNext); window.addEventListener('resize', updNext);
-  $('#wlLogin').onclick = e => { e.preventDefault(); if (window.RT_AUTH) RT_AUTH.open('login'); };
+  $('#wlSignup').onclick = () => { if (window.RT_AUTH) RT_AUTH.open('signup'); };
+  $('#wlHave').onclick = e => { e.preventDefault(); if (window.RT_AUTH) RT_AUTH.open('login'); };
   render();
   if (window.RT_AUTH) RT_AUTH.onChange(async (u, p) => {
     user = u; profile = p; saved = [];
