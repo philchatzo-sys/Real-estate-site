@@ -110,6 +110,25 @@
       </svg>
 </section>
 
+<section id="welcome" class="wl-sec" aria-label="Καλώς ήρθατε" hidden>
+  <div class="wrap">
+    <div class="wl-card">
+      <div class="wl-head">
+        <span class="wl-av" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
+        <div class="wl-who"><b id="wlTitle">Καλώς ήρθατε!</b><a href="#" id="wlLogin" hidden>Είσοδος / Εγγραφή</a></div>
+        <a class="wl-more" id="wlAcc" href="logariasmos.html#anazitiseis" hidden>Οι αναζητήσεις μου</a>
+      </div>
+      <div class="wl-body" id="wlBody" hidden>
+        <h2 class="wl-h">Οι τελευταίες αναζητήσεις σας</h2>
+        <div class="wl-rail-wrap">
+          <div class="wl-rail" id="wlRail"></div>
+          <button class="wl-next" id="wlNext" type="button" aria-label="Επόμενες αναζητήσεις" hidden>›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="akinita">
   <div class="wrap">
     <div class="sec-head">
@@ -304,6 +323,56 @@ $('#contactList').innerHTML = `
 const vals = { years: CONFIG.stats.years + '+', deals: CONFIG.stats.deals + '+', active: PROPERTIES.length, areas: new Set(PROPERTIES.map(p => p.area)).size };
 $$('#stats b').forEach(b => b.textContent = vals[b.dataset.k]);
 bindForms(document);
+
+/* ===== Καλωσόρισμα: τελευταίες / αποθηκευμένες αναζητήσεις ===== */
+(function(){
+  const sec = $('#welcome'); if (!sec) return;
+  const readRecent = () => { try { const a = JSON.parse(localStorage.getItem('rt:recent') || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } };
+  let saved = [], user = null, profile = null;
+  function stats(q, seen, alerts){
+    let st; try { st = stateFromQuery(new URLSearchParams(q)); st.favOnly = false; } catch(e){ return null; }
+    const m = PROPERTIES.filter(p => matchesProp(p, st));
+    let fresh = 0;
+    if (alerts && Array.isArray(seen)){ const s = new Set(seen.map(String)); fresh = m.filter(p => !s.has(String(p.id))).length; }
+    return { st, n: m.length, fresh };
+  }
+  function card(item){
+    const r = stats(item.q, item.seen, item.alerts); if (!r) return '';
+    const tags = [DEALS[r.st.deal] ? DEALS[r.st.deal].label : 'Πώληση']; if (r.st.type) tags.push(r.st.type);
+    const extra = Math.max(0, ['area','sub','pmin','pmax','smin','smax','beds','baths','year'].filter(k => r.st[k]).length - (r.st.area ? 1 : 0));
+    if (extra) tags.push('+' + extra + ' ακόμα κριτήρια');
+    const title = item.name || describeSearch(r.st);
+    return `<a class="wl-s" href="anazitisi.html?${esc(item.q)}">
+      <span class="wl-map" aria-hidden="true"><svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice"><path d="M0 70L320 50M60 0l30 120M200 0l-20 120M0 20l320 40" stroke="#e1d7c3" stroke-width="7" fill="none"/><path d="M0 100L320 90" stroke="#fff" stroke-width="4"/><polygon points="70,40 150,22 240,48 232,98 110,100 78,70" fill="rgba(0,168,240,.14)" stroke="#00a8f0" stroke-width="2.5"/></svg>
+        <span class="wl-tags">${tags.map(t => `<i>${esc(t)}</i>`).join('')}</span></span>
+      <span class="wl-t">${esc(title)}</span>
+      <span class="wl-c">${r.n} ${r.n === 1 ? 'αγγελία' : 'αγγελίες'}${r.fresh ? ` <b>· ${r.fresh} ${r.fresh === 1 ? 'νέα' : 'νέες'}</b>` : ''}${item.saved ? ' <em>🔔 Αποθηκευμένη</em>' : ''}</span></a>`;
+  }
+  function render(){
+    const items = [];
+    saved.forEach(s => items.push({ q: s.q, name: s.name, seen: s.seen, alerts: s.alerts, saved: true }));
+    const have = new Set(items.map(i => i.q));
+    readRecent().forEach(r => { if (r && r.q && !have.has(r.q)){ have.add(r.q); items.push({ q: r.q }); } });
+    const html = items.slice(0, 8).map(card).filter(Boolean).join('');
+    const first = user ? (user.displayName || (profile && profile.name) || '').split(' ')[0] : '';
+    $('#wlTitle').textContent = user ? (html ? 'Καλώς ήρθατε πάλι' : 'Καλώς ήρθατε') + (first ? ', ' + first : '') + '!' : (html ? 'Καλώς ήρθατε πάλι!' : 'Καλώς ήρθατε!');
+    $('#wlLogin').hidden = !!user; $('#wlAcc').hidden = !user;
+    $('#wlBody').hidden = !html; $('#wlRail').innerHTML = html;
+    sec.hidden = !(html || !user);                    // συνδεδεμένος χωρίς αναζητήσεις: δεν χρειάζεται κάρτα
+    updNext();
+  }
+  const rail = $('#wlRail'), next = $('#wlNext');
+  function updNext(){ next.hidden = rail.scrollWidth - rail.clientWidth - rail.scrollLeft < 8; }
+  next.onclick = () => rail.scrollBy({ left: rail.clientWidth * .8, behavior: 'smooth' });
+  rail.addEventListener('scroll', updNext); window.addEventListener('resize', updNext);
+  $('#wlLogin').onclick = e => { e.preventDefault(); if (window.RT_AUTH) RT_AUTH.open('login'); };
+  render();
+  if (window.RT_AUTH) RT_AUTH.onChange(async (u, p) => {
+    user = u; profile = p; saved = [];
+    render();
+    if (u){ try { saved = await RT_AUTH.getSearches(); } catch(e){ saved = []; } render(); }
+  });
+})();
 </script>
 </body>
 </html>

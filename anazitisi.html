@@ -153,7 +153,17 @@ function fitCards(){
 }
 window.addEventListener('resize', fitCards);
 
-function writeUrl(){ try { history.replaceState(null, '', '?' + queryFromState(st)); } catch(e){} }
+function writeUrl(){ try { history.replaceState(null, '', '?' + queryFromState(st)); } catch(e){} rememberSearch(); }
+let recentT;
+function rememberSearch(){      // τελευταίες αναζητήσεις (μόνο σε αυτή τη συσκευή), για την αρχική σελίδα
+  clearTimeout(recentT);
+  recentT = setTimeout(() => { try {
+    const q = queryFromState({ ...st, favOnly:false, sort:'new' });
+    const a = JSON.parse(localStorage.getItem('rt:recent') || '[]').filter(x => x && x.q !== q);
+    a.unshift({ q, t: Date.now() });
+    localStorage.setItem('rt:recent', JSON.stringify(a.slice(0, 8)));
+  } catch(e){} }, 2500);
+}
 
 function refresh(){
   syncSearchUI(st);
