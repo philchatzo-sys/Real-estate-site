@@ -87,6 +87,13 @@ function googleAdapter(el, o){
       const lng = wx / s * 360 - 180, n = Math.PI - 2 * Math.PI * wy / s;
       return [180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))), lng];
     },
+    toPixel(la, ln){
+      const s = 256 * Math.pow(2, map.getZoom()), c = map.getCenter(), W = el.clientWidth, H = el.clientHeight;
+      const pr = (lat, lng) => { const sn = Math.sin(lat * Math.PI / 180); return [(lng + 180) / 360 * s, (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * s]; };
+      const a = pr(la, ln), b = pr(c.lat(), c.lng());
+      return [a[0] - b[0] + W / 2, a[1] - b[1] + H / 2];
+    },
+    onMoving(cb){ map.addListener('bounds_changed', cb); map.addListener('zoom_changed', cb); },
     setShape(pts){ if (shape){ shape.setMap(null); shape = null; } if (pts && pts.length) shape = new G.Polygon({map, paths:pts.map(p => ({lat:p[0], lng:p[1]})), strokeColor:'#0077c8', strokeWeight:3, fillColor:'#00a8f0', fillOpacity:.14, clickable:false}); },
     lock(on){ map.setOptions({gestureHandling: on ? 'none' : (o.scroll === false ? 'cooperative' : 'greedy'), draggable: !on, keyboardShortcuts: !on}); },
     circle(la, ln, r, color){ new G.Circle({map, center:{lat:la, lng:ln}, radius:r, strokeColor:color, strokeWeight:2, fillColor:color, fillOpacity:.25}); },
@@ -138,6 +145,8 @@ function leafletAdapter(el, o){
     resize(){ map.invalidateSize(); },
     highlight(id, on){ const m = pins[id], el2 = m && m.getElement && m.getElement(), pin = el2 && el2.querySelector('.pin'); if (pin) pin.classList.toggle('hl', on); },
     toLatLng(x, y){ const p = map.containerPointToLatLng([x, y]); return [p.lat, p.lng]; },
+    toPixel(la, ln){ const p = map.latLngToContainerPoint([la, ln]); return [p.x, p.y]; },
+    onMoving(cb){ map.on('move zoom zoomend viewreset resize', cb); },
     setShape(pts){ if (shape){ map.removeLayer(shape); shape = null; } if (pts && pts.length) shape = L.polygon(pts, {color:'#0077c8', weight:3, fillColor:'#00a8f0', fillOpacity:.14, interactive:false}).addTo(map); },
     lock(on){ ['dragging','scrollWheelZoom','doubleClickZoom','touchZoom','boxZoom','keyboard'].forEach(h => map[h] && (on ? map[h].disable() : map[h].enable())); if (!on && o.scroll === false) map.scrollWheelZoom.disable(); },
     circle(la, ln, r, color){ L.circle([la, ln], {radius:r, color, fillColor:color, fillOpacity:.25, weight:2}).addTo(map); },

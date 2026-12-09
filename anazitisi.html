@@ -57,6 +57,8 @@
     <div id="map" role="region" aria-label="Διαδραστικός χάρτης ακινήτων"></div>
     <button type="button" class="explore-btn" id="exploreBtn">‹ Εξερεύνησε το χάρτη</button>
     <button type="button" class="draw-btn" id="drawBtn" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg><span id="drawLbl">Σχεδίαση περιοχής</span></button>
+    <div class="edit-layer" id="editLayer"></div>
+    <div class="edit-hint" id="editHint" hidden>Σύρετε τις τελείες για να αλλάξετε το σχήμα · πατήστε τις μικρές για νέα γωνία · διπλό κλικ σε τελεία για διαγραφή</div>
     <div class="draw-layer" id="drawLayer" hidden><svg id="drawSvg" width="100%" height="100%"><polyline id="drawLine" fill="rgba(0,168,240,.14)" stroke="#0077c8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points=""/></svg>
       <div class="draw-hint" id="drawHint"><span>Σύρετε το ποντίκι ή το δάχτυλο γύρω από την περιοχή που σας ενδιαφέρει</span><button type="button" id="drawCancel">Ακύρωση</button></div></div>
     <label class="chk map-search"><input type="checkbox" id="moveSearch" checked> Αναζήτηση κατά την πλοήγηση</label>
@@ -99,6 +101,7 @@ async function initMap(){
   }
   map = m;
   ['pointerdown','touchstart','wheel','mousedown'].forEach(ev => $('#map').addEventListener(ev, () => { lastGesture = Date.now(); }, {passive:true}));
+  if (map.onMoving) map.onMoving(() => renderHandles());
   map.onMove(() => { if (Date.now() > fitUntil && Date.now() - lastGesture < 4000) userMoved = true; if (moveBox.checked) renderList(); });
   window.addEventListener('resize', () => map.resize());
   renderMap(true); renderList();
@@ -197,13 +200,89 @@ const drawBtn = $('#drawBtn'), drawLayer = $('#drawLayer'), drawLine = $('#drawL
 let drawing = false, dpts = [];
 function syncDrawUI(){
   const has = !!st.poly;
+  if (!dragging){ const np = parsePoly(st.poly); if (!np) ePts = null; else if (!ePts || polyToStr(ePts) !== polyToStr(np)) ePts = np.map(p => p.slice()); if (hV.length !== (ePts ? ePts.length : 0)) buildHandles(); else renderHandles(); }
   $('#drawLbl').textContent = has ? 'Διαγραφή περιοχής ✕' : 'Σχεδίαση περιοχής';
   drawBtn.setAttribute('aria-pressed', has);
   moveBox.closest('label').hidden = has;
 }
-function stopDraw(){ drawing = false; drawLayer.hidden = true; drawLine.setAttribute('points', ''); dpts = []; if (map) map.lock(false); }
+/* ---------- επεξεργασία σχήματος: τελείες που σύρονται ---------- */
+const editLayer = $('#editLayer');
+let ePts = null, hV = [], hM = [], dragging = false, lastTap = {i:-1, t:0};
+function editable(){ return !!(map && map.toPixel && ePts && !drawing); }
+function buildHandles(){
+  editLayer.innerHTML = ''; hV = []; hM = [];
+  if (!editable()) { $('#editHint').hidden = true; return; }
+  ePts.forEach((_, i) => {
+    const v = document.createElement('button'); v.type = 'button'; v.className = 'eh eh-v'; v.dataset.i = i; v.setAttribute('aria-label', 'Γωνία περιοχής ' + (i + 1));
+    const mid = document.createElement('button'); mid.type = 'button'; mid.className = 'eh eh-m'; mid.dataset.i = i; mid.setAttribute('aria-label', 'Προσθήκη γωνίας');
+    editLayer.append(mid, v); hV.push(v); hM.push(mid);
+  });
+  renderHandles();
+  if (!localStorage.getItem('rt:edithint')) { $('#editHint').hidden = false; }
+}
+function renderHandles(){
+  if (!editable() || hV.length !== ePts.length) return;
+  const px = ePts.map(p => map.toPixel(p[0], p[1]));
+  px.forEach((p, i) => {
+    hV[i].style.transform = `translate(${p[0]}px,${p[1]}px)`;
+    const q = px[(i + 1) % px.length];
+    hM[i].style.transform = `translate(${(p[0] + q[0]) / 2}px,${(p[1] + q[1]) / 2}px)`;
+  });
+}
+function liveUpdate(commit){
+  st.poly = polyToStr(ePts); st.area = '';
+  renderMap(false);
+  renderList();
+  if (commit){ writeUrl(); }
+}
+function startDragHandle(e, el, idx, isNew){
+  e.preventDefault(); e.stopPropagation();
+  const id = e.pointerId; el.setPointerCapture(id);
+  const r = editLayer.getBoundingClientRect();
+  let moved = false; const sx = e.clientX, sy = e.clientY;
+  dragging = true; editLayer.classList.add('dragging');
+  if (!localStorage.getItem('rt:edithint')) { try { localStorage.setItem('rt:edithint', '1'); } catch(_){} $('#editHint').hidden = true; }
+  let raf = 0;
+  const move = ev => {
+    if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
+    moved = true;
+    const ll = map.toLatLng(ev.clientX - r.left, ev.clientY - r.top);
+    ePts[idx] = ll;
+    el.style.transform = `translate(${ev.clientX - r.left}px,${ev.clientY - r.top}px)`;
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; liveUpdate(false); });
+  };
+  const up = ev => {
+    el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+    try { el.releasePointerCapture(id); } catch(_){}
+    dragging = false; editLayer.classList.remove('dragging');
+    if (raf) cancelAnimationFrame(raf);
+    if (moved || isNew){ liveUpdate(true); }
+    else {                                    /* πάτημα χωρίς μετακίνηση: διπλό πάτημα = διαγραφή γωνίας */
+      const now = Date.now();
+      if (lastTap.i === idx && now - lastTap.t < 400 && ePts.length > 3){ ePts.splice(idx, 1); lastTap = {i:-1, t:0}; liveUpdate(true); }
+      else lastTap = {i:idx, t:now};
+    }
+    buildHandles();
+  };
+  el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+}
+editLayer.addEventListener('pointerdown', e => {
+  const t = e.target.closest('.eh'); if (!t || !ePts) return;
+  const i = +t.dataset.i;
+  if (t.classList.contains('eh-v')) startDragHandle(e, t, i, false);
+  else {                                       /* μεσαία τελεία: προσθέτει νέα γωνία και τη σύρει */
+    const px = map.toPixel(ePts[i][0], ePts[i][1]), q = map.toPixel(ePts[(i + 1) % ePts.length][0], ePts[(i + 1) % ePts.length][1]);
+    ePts.splice(i + 1, 0, map.toLatLng((px[0] + q[0]) / 2, (px[1] + q[1]) / 2));
+    t.className = 'eh eh-v'; t.dataset.i = i + 1;
+    hM.forEach(x => { if (x !== t) x.style.display = 'none'; });
+    startDragHandle(e, t, i + 1, true);
+  }
+});
+editLayer.addEventListener('contextmenu', e => e.preventDefault());
+function stopDraw(){ drawing = false; drawLayer.hidden = true; drawLine.setAttribute('points', ''); dpts = []; if (map) map.lock(false); syncDrawUI(); }
 function startDraw(){
   if (!map) return;
+  ePts = null; buildHandles();
   if ($('#split').dataset.mobile === 'list' && innerWidth <= 920){ $('#mobToggle').click(); }
   drawing = true; dpts = []; drawLine.setAttribute('points', ''); drawLayer.hidden = false; map.lock(true);
 }
