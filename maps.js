@@ -41,7 +41,7 @@ function googleAdapter(el, o){
     zoomControlOptions:{position:G.ControlPosition.RIGHT_BOTTOM}, gestureHandling:o.scroll === false ? 'cooperative' : 'greedy'
   });
   const info = new G.InfoWindow({maxWidth:260});
-  let markers = {}, clusterer = null, moveCb = null;
+  let markers = {}, clusterer = null, moveCb = null, shape = null;
   map.addListener('idle', () => moveCb && moveCb());
   const clusterRender = ({count, position}) => {
     const d = document.createElement('div'); d.className = 'gm-cluster'; d.textContent = count;
@@ -80,6 +80,15 @@ function googleAdapter(el, o){
     contains(la, ln){ const b = map.getBounds(); return !b || b.contains({lat:la, lng:ln}); },
     resize(){ G.event.trigger(map, 'resize'); },
     highlight(id, on){ const m = markers[id], pin = m && m.content && m.content.querySelector('.pin'); if (pin) pin.classList.toggle('hl', on); },
+    toLatLng(x, y){            /* εικονοστοιχείο του χάρτη -> [lat,lng] (Mercator) */
+      const z = map.getZoom(), s = 256 * Math.pow(2, z), c = map.getCenter(), W = el.clientWidth, H = el.clientHeight;
+      const px = (c.lng() + 180) / 360 * s, sn = Math.sin(c.lat() * Math.PI / 180), py = (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * s;
+      const wx = px + x - W / 2, wy = py + y - H / 2;
+      const lng = wx / s * 360 - 180, n = Math.PI - 2 * Math.PI * wy / s;
+      return [180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))), lng];
+    },
+    setShape(pts){ if (shape){ shape.setMap(null); shape = null; } if (pts && pts.length) shape = new G.Polygon({map, paths:pts.map(p => ({lat:p[0], lng:p[1]})), strokeColor:'#0077c8', strokeWeight:3, fillColor:'#00a8f0', fillOpacity:.14, clickable:false}); },
+    lock(on){ map.setOptions({gestureHandling: on ? 'none' : (o.scroll === false ? 'cooperative' : 'greedy'), draggable: !on, keyboardShortcuts: !on}); },
     circle(la, ln, r, color){ new G.Circle({map, center:{lat:la, lng:ln}, radius:r, strokeColor:color, strokeWeight:2, fillColor:color, fillOpacity:.25}); },
     marker(la, ln){ new G.marker.AdvancedMarkerElement({map, position:{lat:la, lng:ln}}); }
   };
@@ -104,7 +113,7 @@ function leafletAdapter(el, o){
   const layer = L.layerGroup();
   map.addLayer(layer);
   if (o.scroll === false){ map.on('focus', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable()); }
-  let pins = {};
+  let pins = {}, shape = null;
   return {
     provider:'leaflet',
     onMove(cb){ map.on('moveend', cb); },
@@ -128,6 +137,9 @@ function leafletAdapter(el, o){
     contains(la, ln){ return map.getBounds().contains([la, ln]); },
     resize(){ map.invalidateSize(); },
     highlight(id, on){ const m = pins[id], el2 = m && m.getElement && m.getElement(), pin = el2 && el2.querySelector('.pin'); if (pin) pin.classList.toggle('hl', on); },
+    toLatLng(x, y){ const p = map.containerPointToLatLng([x, y]); return [p.lat, p.lng]; },
+    setShape(pts){ if (shape){ map.removeLayer(shape); shape = null; } if (pts && pts.length) shape = L.polygon(pts, {color:'#0077c8', weight:3, fillColor:'#00a8f0', fillOpacity:.14, interactive:false}).addTo(map); },
+    lock(on){ ['dragging','scrollWheelZoom','doubleClickZoom','touchZoom','boxZoom','keyboard'].forEach(h => map[h] && (on ? map[h].disable() : map[h].enable())); if (!on && o.scroll === false) map.scrollWheelZoom.disable(); },
     circle(la, ln, r, color){ L.circle([la, ln], {radius:r, color, fillColor:color, fillOpacity:.25, weight:2}).addTo(map); },
     marker(la, ln){ L.marker([la, ln]).addTo(map); }
   };

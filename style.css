@@ -667,3 +667,13 @@ body{top:0!important}
 .wl-cta a{font-size:.84rem;color:var(--blue);font-weight:600;text-decoration:none}
 .wl-cta a:hover{text-decoration:underline}
 @media(max-width:820px){.wl-head{flex-wrap:wrap}.wl-who{flex:1 1 calc(100% - 70px)}.wl-cta{flex:1 1 100%;align-items:stretch}.wl-cta .btn{width:100%}}
+
+/* ===== Σχεδίαση περιοχής στον χάρτη ===== */
+.draw-btn{position:absolute;top:12px;right:12px;z-index:600;display:inline-flex;align-items:center;gap:7px;background:#fff;color:var(--ink);border:0;border-radius:99px;padding:.6em 1.1em;font:600 .9rem var(--body);box-shadow:0 2px 10px rgba(0,0,0,.28);cursor:pointer}
+.draw-btn:hover{background:var(--bg)}
+.draw-btn[aria-pressed="true"]{background:var(--blue);color:#fff}
+.draw-layer{position:absolute;inset:0;z-index:700;cursor:crosshair;touch-action:none;background:rgba(11,37,64,.08)}
+.draw-layer svg{display:block;position:absolute;inset:0}
+.draw-hint{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;font-size:.88rem;box-shadow:0 4px 16px rgba(0,0,0,.35);max-width:calc(100% - 24px);cursor:default}
+.draw-hint button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:8px;padding:5px 10px;font:600 .82rem var(--body);cursor:pointer;white-space:nowrap}
+@media(max-width:920px){.draw-btn{top:auto;bottom:16px;right:12px}}

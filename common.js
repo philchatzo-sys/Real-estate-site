@@ -313,7 +313,7 @@ const RESULTS_PAGE = 'anazitisi.html';
 const GROUPS = { 'Κατοικία': ['Διαμερίσματα', 'Μονοκατοικίες', 'Μεζονέτες'] };
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
 
-const newState = () => ({ deal:'sale', area:'', type:'', sub:'', pmin:'', pmax:'', smin:'', smax:'', beds:0, baths:0, year:'', sort:'new', favOnly:false });
+const newState = () => ({ deal:'sale', area:'', type:'', sub:'', pmin:'', pmax:'', smin:'', smax:'', beds:0, baths:0, year:'', sort:'new', favOnly:false, poly:'' });
 
 /* =====================================================
    ΠΕΡΙΟΧΕΣ για την αυτόματη συμπλήρωση (εμφανίζονται όσο πληκτρολογεί ο χρήστης).
@@ -483,6 +483,38 @@ function areaMatch(p, q){
   }
   return an.includes(qn) || (AREA_BY_NAME.get(an) || []).some(x => norm(x.label).includes(qn));
 }
+/* ---- περιοχή που σχεδιάζει ο χρήστης στον χάρτη: poly = 'lat,lng;lat,lng;…' ---- */
+const _polyCache = new Map();
+function parsePoly(s){
+  if (!s) return null;
+  if (_polyCache.has(s)) return _polyCache.get(s);
+  const a = String(s).split(';').map(x => x.split(',').map(Number)).filter(p => p.length === 2 && isFinite(p[0]) && isFinite(p[1]));
+  const r = a.length >= 3 && a.length <= 200 ? a : null;
+  _polyCache.set(s, r); return r;
+}
+const polyToStr = pts => pts.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(';');
+function inPoly(lat, lng, poly){
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++){
+    const yi = poly[i][0], xi = poly[i][1], yj = poly[j][0], xj = poly[j][1];
+    if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function simplifyPts(pts, eps){          /* Douglas–Peucker */
+  if (pts.length < 3) return pts;
+  const d2 = (p, a, b) => { const dx = b[1] - a[1], dy = b[0] - a[0], l = dx * dx + dy * dy;
+    let t = l ? ((p[1] - a[1]) * dx + (p[0] - a[0]) * dy) / l : 0; t = Math.max(0, Math.min(1, t));
+    const x = a[1] + t * dx - p[1], y = a[0] + t * dy - p[0]; return x * x + y * y; };
+  const keep = new Array(pts.length).fill(false); keep[0] = keep[pts.length - 1] = true;
+  const st = [[0, pts.length - 1]];
+  while (st.length){
+    const [s, e] = st.pop(); let m = -1, mi = -1;
+    for (let i = s + 1; i < e; i++){ const d = d2(pts[i], pts[s], pts[e]); if (d > m){ m = d; mi = i; } }
+    if (m > eps * eps){ keep[mi] = true; st.push([s, mi], [mi, e]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
 function matchesProp(p, st, ignoreDeal){
   return (ignoreDeal || !st.deal || p.deal === st.deal) &&
     (!st.area || areaMatch(p, st.area)) &&
@@ -495,6 +527,7 @@ function matchesProp(p, st, ignoreDeal){
     (!st.beds || p.beds >= st.beds) &&
     (!st.baths || p.baths >= st.baths) &&
     (!st.year || (p.year && p.year >= +st.year)) &&
+    (!st.poly || (p.lat && p.lng && (parsePoly(st.poly) ? inPoly(+p.lat, +p.lng, parsePoly(st.poly)) : true))) &&
     (!st.favOnly || favs.has(p.id));
 }
 function sortProps(list, sort){
@@ -514,6 +547,7 @@ function stateFromQuery(q){
   for (const k of ['area','type','sub','pmin','pmax','smin','smax','year']) if (q.get(k)) st[k] = q.get(k);
   for (const k of NUMERIC_SELECTS) if (+q.get(k)) st[k] = +q.get(k);
   if (SORTS.includes(q.get('sort'))) st.sort = q.get('sort');
+  if (parsePoly(q.get('poly'))){ st.poly = q.get('poly'); st.area = ''; }
   return st;
 }
 const fmtEur = n => new Intl.NumberFormat('el-GR').format(+n) + '€';
@@ -522,6 +556,7 @@ function describeSearch(st){
   if (st.type) parts.push(st.type);
   if (st.sub) parts.push(st.sub);
   if (st.area) parts.push(st.area);
+  if (st.poly) parts.push('Περιοχή σχεδίασης');
   if (st.pmin && st.pmax) parts.push(fmtEur(st.pmin) + ' – ' + fmtEur(st.pmax));
   else if (st.pmax) parts.push('έως ' + fmtEur(st.pmax));
   else if (st.pmin) parts.push('από ' + fmtEur(st.pmin));
@@ -536,6 +571,7 @@ function describeSearch(st){
 function queryFromState(st){
   const q = new URLSearchParams({deal: st.deal || 'sale'});
   for (const k of ['area','type','sub','pmin','pmax','smin','smax','beds','baths','year']) if (st[k]) q.set(k, st[k]);
+  if (st.poly) q.set('poly', st.poly);
   if (st.sort !== 'new') q.set('sort', st.sort);
   return q.toString();
 }
