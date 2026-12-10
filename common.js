@@ -398,15 +398,18 @@ function energyKey(e){
   s = (ENERGY_MAP[s] || s) + (plus ? '+' : '');
   return ENERGY_ORDER.includes(s) ? s : '';
 }
-/* όροφος: b=υπόγειο/ημιυπόγειο, 0=ισόγειο, 1..4, 5=5ος και πάνω */
-const FLOOR_OPTS = [['b','Υπόγειο'],['0','Ισόγειο'],['1','1ος'],['2','2ος'],['3','3ος'],['4','4ος'],['5','5ος και άνω']];
-function floorKey(p){
+/* όροφος: «1+» = από 1ο και πάνω, «2+» = από 2ο και πάνω */
+const FLOOR_OPTS = [['b','Υπόγειο'],['sb','Ημιυπόγειο'],['0','Ισόγειο'],['mz','Ημιώροφος'],['1','1+'],['2','2+'],['pent','Ρετιρέ']];
+function floorKeys(p){
   const t = norm(p.floor || '');
-  if (!t || t === '-') return '';
-  if (/υπογει/.test(t)) return 'b';
-  if (/ισογει/.test(t)) return '0';
-  const m = t.match(/(\d+)/); if (!m) return '';
-  return +m[1] >= 5 ? '5' : String(+m[1]);
+  if (!t || t === '-') return [];
+  if (/ρετιρε|penthouse/.test(t)) return ['pent'];
+  if (/ημιυπογει/.test(t)) return ['sb'];
+  if (/υπογει/.test(t)) return ['b'];
+  if (/ισογει/.test(t)) return ['0'];
+  if (/ημιοροφ/.test(t)) return ['mz'];
+  const m = t.match(/(\d+)/); if (!m) return [];
+  const n = +m[1]; return n >= 2 ? ['1','2'] : n === 1 ? ['1'] : n === 0 ? ['0'] : [];
 }
 const YEAR_RANGES = [['b1980','Πριν το 1980',0,1979], ['1980','1980 - 2000',1980,2000], ['2001','2001 - 2010',2001,2010], ['2011','2011 - 2020',2011,2020], ['new','Μετά το 2020',2021,9999]];
 /* mode: 'all' = πρέπει να τα έχει όλα, 'any' = αρκεί ένα */
@@ -644,7 +647,7 @@ function matchesProp(p, st, ignoreDeal){
     (!st.parking || (p.parking || 0) >= +st.parking) &&
     (!st.energy || csv(st.energy).includes(energyKey(p.energy))) &&
     (!st.yr || yearMatch(p, st.yr)) &&
-    (!st.fl || csv(st.fl).includes(floorKey(p))) &&
+    (!st.fl || floorKeys(p).some(k => csv(st.fl).includes(k))) &&
     (!st.feat || csv(st.feat).every(k => (p.feat || []).includes(k))) &&
     (!st.view || csv(st.view).some(k => (p.feat || []).includes(k))) &&
     (!st.pmin || p.price >= +st.pmin) &&

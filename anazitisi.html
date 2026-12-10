@@ -85,7 +85,7 @@ $('#searchMount').insertAdjacentHTML('beforeend', `<div class="quick" id="quick"
   <div class="qwrap" data-q="price"><button type="button" class="qbtn" aria-haspopup="dialog" aria-expanded="false"><span>Τιμή</span></button><div class="qpop" role="dialog" aria-label="Τιμή" hidden></div></div>
   <div class="qwrap" data-q="size"><button type="button" class="qbtn" aria-haspopup="dialog" aria-expanded="false"><span>Μέγεθος</span></button><div class="qpop" role="dialog" aria-label="Μέγεθος" hidden></div></div>
   <div class="qwrap" data-q="beds"><button type="button" class="qbtn" aria-haspopup="dialog" aria-expanded="false"><span>Υπνοδωμάτια</span></button><div class="qpop" role="dialog" aria-label="Υπνοδωμάτια" hidden></div></div>
-  <div class="qwrap"><button type="button" class="qbtn" id="floorBtn" aria-haspopup="dialog"><span>Όροφος</span></button></div>
+  <div class="qwrap" data-q="floor"><button type="button" class="qbtn" aria-haspopup="dialog" aria-expanded="false"><span>Όροφοι</span></button><div class="qpop" role="dialog" aria-label="Όροφοι" hidden></div></div>
   <div class="qwrap qmore"></div>
   <button type="button" class="qclear" id="qClear" hidden>Καθαρισμός</button>
   <div class="view-sw" role="group" aria-label="Προβολή"><button type="button" id="viewSplit" aria-pressed="true" title="Λίστα και χάρτης" aria-label="Λίστα και χάρτης"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg></button><button type="button" id="viewMap" aria-pressed="false" title="Μόνο χάρτης" aria-label="Μόνο χάρτης"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></button></div>
@@ -242,7 +242,8 @@ function syncQuick(){
   const bw = $('.qwrap[data-q="beds"]'), b = +st.beds || 0;
   bw.querySelector('.qbtn span').textContent = b ? `${b}+ υπνοδωμάτια` : 'Υπνοδωμάτια'; bw.querySelector('.qbtn').classList.toggle('on', !!b);
   $('#qClear').hidden = !filterCount(st);
-  { const fb = $('#floorBtn'); fb.firstElementChild.textContent = st.fl ? 'Όροφος (' + csv(st.fl).length + ')' : 'Όροφος'; fb.classList.toggle('on', !!st.fl); }
+  { const fw = $('.qwrap[data-q="floor"]'), names = csv(st.fl).map(k => (FLOOR_OPTS.find(o => o[0] === k) || [])[1]).filter(Boolean);
+    fw.querySelector('.qbtn span').textContent = names.length ? names.join(', ') : 'Όροφοι'; fw.querySelector('.qbtn').classList.toggle('on', !!names.length); }
 }
 function applyField(sel, v){ const el = $(sel); el.value = v == null ? '' : v; el.dispatchEvent(new Event('input', {bubbles:true})); }
 function closeQuick(){ document.body.classList.remove('q-open'); $$('.qpop').forEach(p => p.hidden = true); $$('.qbtn').forEach(b => b.setAttribute('aria-expanded', 'false')); }
@@ -259,6 +260,15 @@ function openQuick(k){
       const ch = e.target.closest('.qchip'), act = e.target.closest('[data-act]');
       if (ch){ sel = sel === +ch.dataset.v ? 0 : +ch.dataset.v; $$('.qchip', pop).forEach(x => x.classList.toggle('sel', +x.dataset.v === sel)); }
       if (act){ applyField('#sBeds', act.dataset.act === 'clear' ? '0' : String(sel || 0)); closeQuick(); }
+    };
+  } else if (k === 'floor'){
+    const cur = new Set(csv(st.fl));
+    pop.innerHTML = `<h3>Όροφοι</h3><div class="qchips">${FLOOR_OPTS.map(o => `<button type="button" class="qchip${cur.has(o[0]) ? ' sel' : ''}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div>
+      <div class="qact"><button type="button" class="qlink" data-act="clear">Καθαρισμός</button><button type="button" class="btn btn-primary btn-sm" data-act="apply">Εφαρμογή</button></div>`;
+    pop.onclick = e => {
+      const ch = e.target.closest('.qchip'), act = e.target.closest('[data-act]');
+      if (ch){ cur.has(ch.dataset.v) ? cur.delete(ch.dataset.v) : cur.add(ch.dataset.v); ch.classList.toggle('sel', cur.has(ch.dataset.v)); }
+      if (act){ st.fl = act.dataset.act === 'clear' ? '' : [...cur].join('|'); closeQuick(); refresh(); }
     };
   } else {
     const d = QDEF[k], lo = +st[d.key[0]] || '', hi = +st[d.key[1]] || '', pr = qPresets(k);
@@ -309,8 +319,6 @@ function fmBuild(){
   if (subs.length > 1) h += sec('Τύπος ακινήτου', subs.map(k => chip('sub', k, k)).join(''));
   if (pool.some(p => p.baths > 0)) h += sec('Μπάνια', [1,2,3].map(n => chip('baths', n, n + '+')).join(''));
   if (pool.some(p => p.parking > 0)) h += sec('Πάρκινγκ', [1,2,3].map(n => chip('parking', n, n === 3 ? '3+' : String(n) + '+')).join(''));
-  const fl = FLOOR_OPTS.filter(o => pool.some(p => floorKey(p) === o[0]));
-  h += fl.length ? `<section class="fm-sec" id="fmFloor"><h3>Όροφος</h3><div class="fchips">${fl.map(o => chip('fl', o[0], o[1])).join('')}</div></section>` : '';
   const en = ENERGY_ORDER.filter(k => pool.some(p => energyKey(p.energy) === k));
   h += sec('Ενεργειακή κλάση', en.map(k => chip('energy', k, k)).join(''));
   const yr = YEAR_RANGES.filter(r => pool.some(p => p.year >= r[2] && p.year <= r[3]));
@@ -318,7 +326,7 @@ function fmBuild(){
   FEAT_GROUPS.forEach(g => { h += sec(g.title, g.items.filter(([k]) => pool.some(p => (p.feat || []).includes(k))).map(([k, l]) => chip(g.id, k, l)).join('')); });
   $('#fmBody').innerHTML = h;
 }
-function openFilters(sec){
+function openFilters(){
   if (!fm){
     fm = document.createElement('div'); fm.className = 'fm-back'; fm.hidden = true;
     fm.innerHTML = `<div class="fm" role="dialog" aria-modal="true" aria-labelledby="fmTitle">
@@ -348,14 +356,13 @@ function openFilters(sec){
   closeQuick();
   dr = fmDraftFrom(st); fmBuild(); fmPaint();
   fm.hidden = false; document.body.classList.add('fm-open'); $('#moreBtn').setAttribute('aria-expanded', 'true');
-  setTimeout(() => { const t = sec && $('#' + sec); if (t) t.scrollIntoView({block:'start'}); else $('#fmX').focus(); }, 30);
+  setTimeout(() => $('#fmX').focus(), 30);
 }
 function fmDraftFrom(o){
   return {sub:new Set(csv(o.sub)), code:o.code || '', baths:+o.baths || 0, parking:+o.parking || 0, energy:new Set(csv(o.energy)), yr:new Set(csv(o.yr)), fl:new Set(csv(o.fl)), feat:new Set(csv(o.feat)), view:new Set(csv(o.view))};
 }
 function closeFilters(){ if (!fm) return; fm.hidden = true; document.body.classList.remove('fm-open'); $('#moreBtn').setAttribute('aria-expanded', 'false'); $('#moreBtn').focus(); }
 $('#moreBtn').onclick = () => openFilters();
-$('#floorBtn').onclick = () => openFilters('fmFloor');
 $('#moreBtn').setAttribute('aria-haspopup', 'dialog'); $('#moreBtn').removeAttribute('aria-controls');
 
 /* ----- εναλλαγή προβολής: λίστα + χάρτης / μόνο χάρτης ----- */
