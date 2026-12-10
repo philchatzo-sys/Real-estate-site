@@ -33,16 +33,28 @@ async function call(path, { method = 'GET', body, query } = {}) {
   return r.json();
 }
 
+async function callRetry(path, opts, tries = 3) {
+  let last;
+  for (let k = 0; k < tries; k++) {
+    try { return await call(path, opts); }
+    catch (e) { last = e; await new Promise(r => setTimeout(r, 400 * (k + 1))); }
+  }
+  throw last;
+}
+
 async function allProperties(report) {
-  const out = []; const seen = new Set();
-  for (let page = 1; page <= 40; page++) {
-    const j = await call('/properties/search', { method: 'POST', body: {}, query: { page } });
+  const out = []; const seen = new Set(); let total = 0;
+  for (let page = 1; page <= 60; page++) {
+    const j = await callRetry('/properties/search', { method: 'POST', body: {}, query: { page } });
     const rows = Array.isArray(j) ? j : (j.data || []);
     let added = 0;
     rows.forEach(p => { if (!seen.has(p.id)) { seen.add(p.id); out.push(p); added++; } });
-    report.pages = page; report.total = j.total;
-    if (!added || !j.nextPage) break;
+    report.pages = page; report.total = j.total; total = +j.total || total;
+    if (!added) break;                                   // καμία νέα εγγραφή: τέλος
+    if (total && out.length >= total) break;             // πήραμε όσα δηλώνει το total
+    if (!total && !j.nextPage) break;                    // αν δεν υπάρχει total, βασιζόμαστε στο nextPage
   }
+  if (total && out.length < total * 0.9) throw new Error('Ελλιπή αποτελέσματα: ' + out.length + ' από ' + total);
   return out;
 }
 
@@ -74,6 +86,80 @@ async function details(ids, report) {
     }
   }));
   report.detailsFetched = ok; report.detailsFailed = fail;
+}
+
+/* ---------- κωδικός ακινήτου από το iList ----------
+   Το iList δίνει κάθε ακίνητο με εσωτερικό id (το χρησιμοποιούμε στα links) και με τον κωδικό που βλέπετε στο CRM.
+   Δοκιμάζουμε τα πιθανά ονόματα πεδίου. Αν κανένα δεν υπάρχει, εμφανίζεται το id.
+   Για να δείτε ποια πεδία στέλνει το iList: /api/properties-js?debug=fields&id=<id ακινήτου> */
+const CODE_KEYS = ['code', 'propertyCode', 'property_code', 'referenceCode', 'refCode', 'reference', 'referenceId', 'refId', 'ref', 'listingCode', 'publicCode', 'customCode', 'externalCode', 'externalId'];
+function pickCode(p, d) {
+  for (const src of [p, d]) {
+    if (!src) continue;
+    for (const k of CODE_KEYS) {
+      const v = src[k];
+      if (typeof v === 'string' && v.trim() && v.length <= 40) return v.trim();
+      if (typeof v === 'number' && v) return String(v);
+    }
+  }
+  return '';
+}
+
+/* ---------- χαρακτηριστικά για τα φίλτρα (παροχές, χαρακτηριστικά, θέα) ----------
+   Διαβάζονται από τα πεδία του iList και από το κείμενο της αγγελίας. Μια λέξη που προηγείται «χωρίς/δεν» δεν μετράει. */
+const n2 = s => norm(s).replace(/ς/g, 'σ');
+const FEAT_RX = {
+  heat_floor: /ενδοδαπεδι|underfloor|floor heating/,
+  heat_central: /κεντρικη θερμανση|central heating/,
+  heat_auto: /αυτονομη θερμανση|autonomous heating|independent heating|individual heating/,
+  gas: /φυσικο αεριο|natural gas/,
+  fireplace: /τζακι|fireplace/,
+  pool: /πισινα|swimming pool|\bpool\b/,
+  ev: /φορτιστ|ev charg|electric vehicle charg/,
+  garden: /κηπο|garden/,
+  furnished: /(?<![μν]η )(?<!αν)επιπλωμεν|(?<!un)furnished/,
+  luxury: /πολυτελ|luxur/,
+  student: /φοιτητικ|student/,
+  invest: /επενδυτικ|investment/,
+  golden: /golden visa|χρυση βιζα/,
+  exclusive: /αποκλειστικ|exclusive/,
+  construction: /υπο κατασκευη|under construction/,
+  renovated: /ανακαινισμεν|renovated|refurbished/,
+  view_sea: /θεα\s+\S{0,12}\s*\S{0,6}\s*θαλασσ|sea view|view of the sea|seaview/,
+  view_mountain: /θεα\s+\S{0,12}\s*\S{0,6}\s*βουν|mountain view/,
+  view_city: /θεα\s+\S{0,12}\s*\S{0,6}\s*πολη|city view/,
+  view_green: /θεα\s+\S{0,12}\s*\S{0,6}\s*πρασιν|green view/,
+  view_lake: /θεα\s+\S{0,12}\s*\S{0,6}\s*λιμν|lake view/,
+  view_park: /θεα\s+\S{0,12}\s*\S{0,6}\s*παρκ|park view/,
+  view_monument: /θεα\s+\S{0,16}\s*\S{0,6}\s*(ακροπολ|μνημει|λυκαβηττ)|acropolis view/,
+  view_panoramic: /πανοραμικ|panoramic/
+};
+const FEAT_SKIP = new Set(['office', 'images', 'photos', 'files', 'documents', 'agent', 'agents', 'owner', 'owners', 'contacts', 'auctions']);
+function labelsOf(o, out = [], depth = 0) {
+  if (o == null || depth > 4) return out;
+  if (typeof o === 'string') { if (o.length <= 2500) out.push(o); }
+  else if (Array.isArray(o)) o.forEach(x => labelsOf(x, out, depth + 1));
+  else if (typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (!FEAT_SKIP.has(k)) labelsOf(v, out, depth + 1); }
+  return out;
+}
+function detectFeat(p, d, extra) {
+  const segs = labelsOf(d).concat(labelsOf({ flags: p.flags, features: p.features, tags: p.tags }), extra || []).map(n2);
+  const out = [];
+  for (const [key, rx] of Object.entries(FEAT_RX)) {
+    const g = new RegExp(rx.source, 'g');
+    let found = false;
+    for (const s of segs) {
+      let m; g.lastIndex = 0;
+      while ((m = g.exec(s))) {
+        const before = s.slice(Math.max(0, m.index - 22), m.index).split(/[,.;:|()\n]/).pop();
+        if (!/(χωρισ|οχι |δεν |without|\bno |\bnot )/.test(before)) { found = true; break; }
+        if (m[0].length === 0) g.lastIndex++;
+      }
+      if (found) break;
+    }
+    if (found) out.push(key);
+  }
+  return out;
 }
 
 const TYPE_BY_SUB = [
@@ -204,10 +290,13 @@ function convert(p, det, pt) {
     date: String(d.updateDate || '').slice(0, 10),
     featured: (p.flags || []).some(f => f.title === 'Προτεινόμενα')
   };
+  const code = pickCode(p, d); if (code) o.code = code;
+  const park = num(p.totalParkings); if (park) o.parking = park;
   const ad = greekAd(d);
   const more = cleanText(d.description, d.office);
   const texts = [ad, more].filter(Boolean);
   o.desc = texts.length ? texts.join('\n\n') : greekDesc(o, d, p);
+  const feat = detectFeat(p, d, texts); if (feat.length) o.feat = feat;
   const lat = parseFloat(pt ? pt.latitude : d.latitude), lng = parseFloat(pt ? pt.longitude : d.longitude);
   if (!isNaN(lat) && !isNaN(lng)) { o.lat = lat; o.lng = lng; }
   if (deal === 'auction') {
@@ -222,6 +311,27 @@ function convert(p, det, pt) {
 module.exports = async (req, res) => {
   const debug = req.query && req.query.debug;
   const report = {};
+  if (debug === 'fields' && TOKEN) {
+    /* δείχνει ποια πεδία στέλνει το iList (μόνο ονόματα, και τιμές για πεδία που μοιάζουν με κωδικό). Δεν δείχνει προσωπικά στοιχεία. */
+    try {
+      const j = await call('/properties/search', { method: 'POST', body: {}, query: { page: 1 } });
+      const rows = Array.isArray(j) ? j : (j.data || []);
+      const id = String(req.query.id || '').replace(/\D/g, '');
+      const row = rows.find(r => String(r.id) === id) || rows[0] || {};
+      const det = row.id ? await call(DETAIL_PATH(row.id)) : {};
+      const shape = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Array.isArray(v) ? 'array(' + v.length + ')' : v === null ? 'null' : typeof v]));
+      const codeLike = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => /code|ref|numb|num$|cod|serial|sku|erp|external|public/i.test(k) && (typeof v !== 'object')).map(([k, v]) => [k, v]));
+      const out = {
+        propertyId: row.id, pickedCode: pickCode(row, det) || '(δεν βρέθηκε: θα φαίνεται το id)',
+        listKeys: shape(row), detailKeys: shape(det),
+        codeLikeInList: codeLike(row), codeLikeInDetail: codeLike(det),
+        flagTitles: (row.flags || []).map(f => f.title),
+        featuresDetected: detectFeat(row, det, [greekAd(det), cleanText(det.description, det.office)])
+      };
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      return res.status(200).send(JSON.stringify(out, null, 2));
+    } catch (e) { res.setHeader('Content-Type', 'application/json; charset=utf-8'); return res.status(200).send(JSON.stringify({ error: e.message })); }
+  }
   if (debug === 'lang' && req.query.id && TOKEN) {
     /* δοκιμή: ποιος τρόπος ζητά ελληνικά κείμενα από το iList; (δεν αποκαλύπτει το token) */
     const id = String(req.query.id).replace(/\D/g, '');
