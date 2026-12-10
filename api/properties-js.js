@@ -119,8 +119,8 @@ const FEAT_RX = {
   garden: /κηπο|garden/,
   furnished: /(?<![μν]η )(?<!αν)επιπλωμεν|(?<!un)furnished/,
   luxury: /πολυτελ|luxur/,
-  student: /φοιτητικ|student/,
-  invest: /επενδυτικ|investment/,
+  student: /φοιτητ|student/,
+  invest: /επενδυτικ|επενδυση|investment/,
   golden: /golden visa|χρυση βιζα/,
   exclusive: /αποκλειστικ|exclusive/,
   construction: /υπο κατασκευη|under construction/,
@@ -148,7 +148,13 @@ function detectFeat(p, d, extra) {
   (Array.isArray(d && d.characteristics) ? d.characteristics : []).forEach(c => {
     const t = String(c.title || ''), ty = Array.isArray(c.types) ? c.types : [];
     pairs.push(t + ' ' + ty.join(' '));
-    ty.forEach(x => { pairs.push(t + ' ' + x); pairs.push(x + ' ' + t); pairs.push(x); });
+    ty.forEach(x => {
+      pairs.push(t + ' ' + x); pairs.push(x + ' ' + t); pairs.push(x);
+      const nt = n2(t), nx = n2(String(x));
+      if (/τυποσ θερμανσησ/.test(nt) && /αυτονομ|ατομικ/.test(nx)) pairs.push('αυτονομη θερμανση');
+      if (/τυποσ θερμανσησ/.test(nt) && /κεντρικ/.test(nx)) pairs.push('κεντρικη θερμανση');
+      if (/θεα/.test(nt) && /αστικ/.test(nx)) pairs.push('θεα πολη');
+    });
   });
   const segs = labelsOf(d).concat(pairs).concat(labelsOf({ flags: p.flags, features: p.features, tags: p.tags }), extra || []).map(n2);
   const out = [];
