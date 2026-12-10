@@ -296,7 +296,7 @@ function cardRowHTML(p){
       <div class="rc-top"><span class="rc-price"${p.deal === 'auction' ? ' title="Τιμή εκκίνησης"' : ''}>${eur(p.price)}${suffix}</span>${pp ? `<span class="rc-pp">${pp}</span>` : ''}</div>
       <div class="rc-line">${esc(line)}</div>
       <div class="rc-facts">${facts}</div>
-      <div class="rc-foot">${badge}<label class="cmp-chk"><input type="checkbox" data-cmp="${esc(p.id)}"${cmpGet().includes(String(p.id)) ? ' checked' : ''}> Σύγκριση</label></div>
+      <div class="rc-foot">${badge}<span class="rc-code">Κωδ. ${esc(codeOf(p))}</span><label class="cmp-chk"><input type="checkbox" data-cmp="${esc(p.id)}"${cmpGet().includes(String(p.id)) ? ' checked' : ''}> Σύγκριση</label></div>
     </div>
     <a class="card-link cover" href="${propUrl(p)}" target="_blank" rel="noopener" title="${esc(p.title)}" aria-label="${esc(p.title + ', ' + line)} (ανοίγει σε νέο tab)"></a>
   </article>`;
@@ -387,7 +387,7 @@ const ADVANCED = ['pmin','pmax','smin','smax','beds','baths','year'];
 const NUMERIC_SELECTS = ['beds','baths'];
 const SORTS = ['new','nw','pa','pd','ma','md','sa','sd','ad'];
 /* φίλτρα του παραθύρου «Φίλτρα» (δεν έχουν δικό τους πεδίο στη φόρμα) */
-const EXTRA = ['sub','code','parking','energy','yr','feat','view'];
+const EXTRA = ['sub','code','parking','energy','yr','feat','view','fl'];
 const csv = v => String(v || '').split(/[|,]/).map(x => x.trim()).filter(Boolean);
 /* ενεργειακή κλάση: δέχεται λατινικά ή ελληνικά γράμματα και τα κάνει ελληνικά (Α+, Α, Β+, Β, Γ, Δ, Ε, Ζ, Η) */
 const ENERGY_ORDER = ['Α+','Α','Β+','Β','Γ','Δ','Ε','Ζ','Η'];
@@ -397,6 +397,16 @@ function energyKey(e){
   const plus = s.endsWith('+'); s = s.replace('+', ''); if (s.length !== 1) return '';
   s = (ENERGY_MAP[s] || s) + (plus ? '+' : '');
   return ENERGY_ORDER.includes(s) ? s : '';
+}
+/* όροφος: b=υπόγειο/ημιυπόγειο, 0=ισόγειο, 1..4, 5=5ος και πάνω */
+const FLOOR_OPTS = [['b','Υπόγειο'],['0','Ισόγειο'],['1','1ος'],['2','2ος'],['3','3ος'],['4','4ος'],['5','5ος και άνω']];
+function floorKey(p){
+  const t = norm(p.floor || '');
+  if (!t || t === '-') return '';
+  if (/υπογει/.test(t)) return 'b';
+  if (/ισογει/.test(t)) return '0';
+  const m = t.match(/(\d+)/); if (!m) return '';
+  return +m[1] >= 5 ? '5' : String(+m[1]);
 }
 const YEAR_RANGES = [['b1980','Πριν το 1980',0,1979], ['1980','1980 - 2000',1980,2000], ['2001','2001 - 2010',2001,2010], ['2011','2011 - 2020',2011,2020], ['new','Μετά το 2020',2021,9999]];
 /* mode: 'all' = πρέπει να τα έχει όλα, 'any' = αρκεί ένα */
@@ -411,10 +421,10 @@ const RESULTS_PAGE = 'anazitisi.html';
 const GROUPS = { 'Κατοικία': ['Διαμερίσματα', 'Μονοκατοικίες', 'Μεζονέτες'] };
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
 
-const newState = () => ({ deal:'sale', area:'', type:'', sub:'', pmin:'', pmax:'', smin:'', smax:'', beds:0, baths:0, year:'', code:'', parking:0, energy:'', yr:'', feat:'', view:'', sort:'new', favOnly:false, poly:'' });
+const newState = () => ({ deal:'sale', area:'', type:'', sub:'', pmin:'', pmax:'', smin:'', smax:'', beds:0, baths:0, year:'', code:'', parking:0, energy:'', yr:'', feat:'', view:'', fl:'', sort:'new', favOnly:false, poly:'' });
 /* πόσα φίλτρα είναι ενεργά (για το σήμα στο κουμπί «Φίλτρα») */
 function filterCount(st){
-  return [st.pmin || st.pmax, st.smin || st.smax, st.beds, st.baths, st.year, st.sub && !st.type, st.code, st.parking, st.energy, st.yr, st.feat, st.view].filter(Boolean).length;
+  return [st.pmin || st.pmax, st.smin || st.smax, st.beds, st.baths, st.year, st.sub && !st.type, st.code, st.parking, st.energy, st.yr, st.feat, st.view, st.fl].filter(Boolean).length;
 }
 
 /* =====================================================
@@ -634,6 +644,7 @@ function matchesProp(p, st, ignoreDeal){
     (!st.parking || (p.parking || 0) >= +st.parking) &&
     (!st.energy || csv(st.energy).includes(energyKey(p.energy))) &&
     (!st.yr || yearMatch(p, st.yr)) &&
+    (!st.fl || csv(st.fl).includes(floorKey(p))) &&
     (!st.feat || csv(st.feat).every(k => (p.feat || []).includes(k))) &&
     (!st.view || csv(st.view).some(k => (p.feat || []).includes(k))) &&
     (!st.pmin || p.price >= +st.pmin) &&
@@ -663,7 +674,7 @@ function sortProps(list, sort){
 function stateFromQuery(q){
   const st = newState();
   if (['sale','rent','auction'].includes(q.get('deal'))) st.deal = q.get('deal');
-  for (const k of ['area','type','sub','pmin','pmax','smin','smax','year','code','energy','yr','feat','view']) if (q.get(k)) st[k] = q.get(k);
+  for (const k of ['area','type','sub','pmin','pmax','smin','smax','year','code','energy','yr','feat','view','fl']) if (q.get(k)) st[k] = q.get(k);
   if (+q.get('parking')) st.parking = +q.get('parking');
   for (const k of NUMERIC_SELECTS) if (+q.get(k)) st[k] = +q.get(k);
   if (SORTS.includes(q.get('sort'))) st.sort = q.get('sort');
@@ -687,6 +698,7 @@ function describeSearch(st){
   if (st.baths) parts.push(st.baths + '+ μπάνια');
   if (st.year) parts.push('από το ' + st.year);
   if (st.code) parts.push('κωδικός ' + st.code);
+  if (st.fl) parts.push('όροφος ' + csv(st.fl).map(k => (FLOOR_OPTS.find(x => x[0] === k) || [])[1]).filter(Boolean).join(', '));
   if (st.parking) parts.push(st.parking + '+ θέσεις στάθμευσης');
   if (st.energy) parts.push('ενεργειακή ' + csv(st.energy).join('/'));
   if (st.yr) parts.push(csv(st.yr).map(id => (YEAR_RANGES.find(x => x[0] === id) || [])[1]).filter(Boolean).join(', '));
@@ -695,7 +707,7 @@ function describeSearch(st){
 }
 function queryFromState(st){
   const q = new URLSearchParams({deal: st.deal || 'sale'});
-  for (const k of ['area','type','sub','pmin','pmax','smin','smax','beds','baths','year','code','parking','energy','yr','feat','view']) if (st[k]) q.set(k, st[k]);
+  for (const k of ['area','type','sub','pmin','pmax','smin','smax','beds','baths','year','code','parking','energy','yr','feat','view','fl']) if (st[k]) q.set(k, st[k]);
   if (st.poly) q.set('poly', st.poly);
   if (st.sort !== 'new') q.set('sort', st.sort);
   return q.toString();

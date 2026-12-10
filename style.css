@@ -852,3 +852,10 @@ body.fm-open{overflow:hidden}
 body.fm-open .mob-toggle,body.fm-open .cmp-bar{display:none}
 @media(max-width:600px){.fm-back{padding:0;align-items:stretch}.fm{width:100%;max-height:none;height:100%;border-radius:0}.fm-body{padding:4px 16px 16px}.fm-foot{padding:12px 16px}}
 @media(max-width:520px){.list-bar{gap:6px;flex-wrap:nowrap}.list-bar .btn{padding:.45em .6em;font-size:.8rem;white-space:nowrap}.list-bar .btn svg{width:14px;height:14px}.list-bar .hide-s{display:none}.sort-pop{width:min(370px,calc(100vw - 32px))}}
+
+/* κάρτα λίστας: μεγαλύτερη φωτογραφία (περίπου το μισό της κάρτας) + κωδικός */
+.rc-photo{flex:0 0 50%;max-width:none;min-height:220px}
+.rcard{min-height:220px}
+.rc-code{font-size:.78rem;color:var(--ink-soft);white-space:nowrap}
+.rc-foot{gap:10px;flex-wrap:wrap}
+@media(max-width:520px){.rc-photo{flex:none;min-height:0}}
