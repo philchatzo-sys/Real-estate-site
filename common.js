@@ -275,6 +275,31 @@ function cardHTML(p){
   </article>`;
 }
 
+/* Οριζόντια κάρτα λίστας αποτελεσμάτων: φωτογραφία αριστερά, στοιχεία δεξιά */
+function cardRowHTML(p){
+  const isNew = daysUntil(p.date) >= -14;
+  const badge = p.deal === 'auction' && p.auctionDate
+    ? `<span class="rc-badge auction">Πλειστηριασμός ${shortDate(p.auctionDate)}</span>`
+    : (isNew ? '<span class="rc-badge new">ΝΕΟ</span>' : '');
+  const suffix = p.deal === 'rent' ? ' <small>/μήνα</small>' : '';
+  const pp = ppsqmText(p);
+  const line = `${typeLabel(p)}, ${p.sqm} τ.μ., ${p.area}`;
+  const facts = [p.sqm ? `<span><b>${p.sqm}</b> τ.μ.</span>` : '', p.floor && p.floor !== '-' ? `<span>${esc(p.floor)}</span>` : '', bedsLabel(p) ? `<span>${esc(bedsLabel(p))}</span>` : '', p.baths ? `<span>${p.baths} ${p.baths === 1 ? 'μπάνιο' : 'μπάνια'}</span>` : ''].join('');
+  return `<article class="card rcard" data-id="${esc(p.id)}">
+    <div class="rc-photo"><div class="thumb">${thumb(p)}</div>${slideBtns(p)}
+      <span class="tag ${p.deal}">${DEALS[p.deal].label}</span>
+      <button class="fav" data-fav="${esc(p.id)}" aria-pressed="${favs.has(p.id)}" aria-label="Προσθήκη στα αγαπημένα">${favs.has(p.id) ? '♥' : '♡'}</button>
+    </div>
+    <div class="rc-body">
+      <div class="rc-top"><span class="rc-price"${p.deal === 'auction' ? ' title="Τιμή εκκίνησης"' : ''}>${eur(p.price)}${suffix}</span>${pp ? `<span class="rc-pp">${pp}</span>` : ''}</div>
+      <div class="rc-line">${esc(line)}</div>
+      <div class="rc-facts">${facts}</div>
+      <div class="rc-foot">${badge}<label class="cmp-chk"><input type="checkbox" data-cmp="${esc(p.id)}"${cmpGet().includes(String(p.id)) ? ' checked' : ''}> Σύγκριση</label></div>
+    </div>
+    <a class="card-link cover" href="${propUrl(p)}" target="_blank" rel="noopener" title="${esc(p.title)}" aria-label="${esc(p.title + ', ' + line)} (ανοίγει σε νέο tab)"></a>
+  </article>`;
+}
+
 function cardCompactHTML(p){
   const isNew = daysUntil(p.date) >= -14;
   const badge = p.deal === 'auction' && p.auctionDate

@@ -50,12 +50,11 @@
       </div>
     </div>
     <div class="notice" id="auctionNote" hidden>Η τιμή που βλέπετε είναι η <b>τιμή εκκίνησης</b>. Ελέγχουμε φάκελο, τίτλους και βάρη πριν τη συμμετοχή σας. <a href="index.html#epikoinonia" style="color:var(--blue);font-weight:600">Επικοινωνία</a></div>
-    <div class="grid2" id="grid"></div>
+    <div class="grid2 rows" id="grid"></div>
   </section>
 
   <section class="map-pane" aria-label="Χάρτης ακινήτων">
     <div id="map" role="region" aria-label="Διαδραστικός χάρτης ακινήτων"></div>
-    <button type="button" class="explore-btn" id="exploreBtn">‹ Εξερεύνησε το χάρτη</button>
     <button type="button" class="draw-btn" id="drawBtn" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg><span id="drawLbl">Σχεδίαση περιοχής</span></button>
     <div class="edit-layer" id="editLayer"></div>
     <div class="edit-hint" id="editHint" hidden>Σύρετε τις τελείες για να αλλάξετε το σχήμα · πατήστε τις μικρές για νέα γωνία · διπλό κλικ σε τελεία για διαγραφή</div>
@@ -75,6 +74,17 @@
 <script>
 injectChrome();
 $('#searchMount').innerHTML = searchFormHTML({compact:true});
+
+/* ---------- γρήγορα φίλτρα (Τιμή, Μέγεθος, Υπνοδωμάτια) + εναλλαγή προβολής ---------- */
+$('#searchMount').insertAdjacentHTML('beforeend', `<div class="quick" id="quick">
+  <div class="qwrap" data-q="price"><button type="button" class="qbtn" aria-haspopup="dialog" aria-expanded="false"><span>Τιμή</span></button><div class="qpop" role="dialog" aria-label="Τιμή" hidden></div></div>
+  <div class="qwrap" data-q="size"><button type="button" class="qbtn" aria-haspopup="dialog" aria-expanded="false"><span>Μέγεθος</span></button><div class="qpop" role="dialog" aria-label="Μέγεθος" hidden></div></div>
+  <div class="qwrap" data-q="beds"><button type="button" class="qbtn" aria-haspopup="dialog" aria-expanded="false"><span>Υπνοδωμάτια</span></button><div class="qpop" role="dialog" aria-label="Υπνοδωμάτια" hidden></div></div>
+  <div class="qwrap qmore"></div>
+  <button type="button" class="qclear" id="qClear" hidden>Καθαρισμός</button>
+  <div class="view-sw" role="group" aria-label="Προβολή"><button type="button" id="viewSplit" aria-pressed="true" title="Λίστα και χάρτης" aria-label="Λίστα και χάρτης"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg></button><button type="button" id="viewMap" aria-pressed="false" title="Μόνο χάρτης" aria-label="Μόνο χάρτης"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg></button></div>
+</div>`);
+$('.qmore').appendChild($('#moreBtn'));
 
 const st = stateFromQuery(new URLSearchParams(location.search));
 const WANT_DRAW = new URLSearchParams(location.search).get('draw') === '1';
@@ -143,7 +153,7 @@ function renderList(){
   $('#favCount').textContent = favs.size;
   $('#favOnly').setAttribute('aria-pressed', st.favOnly);
   if (n){
-    $('#grid').innerHTML = list.map(cardCompactHTML).join('');
+    $('#grid').innerHTML = list.map(cardRowHTML).join('');
   } else if (all.length && moveBox.checked){
     $('#grid').innerHTML = '<div class="empty" style="grid-column:1/-1"><h3>Κανένα ακίνητο σε αυτή την περιοχή</h3><p>Μετακινήστε ή αλλάξτε το ζουμ του χάρτη.</p><button class="btn btn-blue btn-sm" id="showAll" type="button">Εμφάνιση όλων στον χάρτη</button></div>';
   } else {
@@ -177,6 +187,7 @@ function rememberSearch(){      // τελευταίες αναζητήσεις (
 
 function refresh(){
   syncSearchUI(st);
+  if (typeof syncQuick === 'function') syncQuick();
   document.title = `${DEALS[st.deal].label}: ακίνητα | Realteg Real Estate`;
   $('#listTitle').textContent = {sale:'Ακίνητα προς πώληση', auction:'Ακίνητα σε πλειστηριασμό', rent:'Ακίνητα προς ενοικίαση'}[st.deal];
   const chip = $('#subChip');
@@ -194,6 +205,87 @@ function refresh(){
 
 /* ---------- συνδέσεις ---------- */
 initSearch(st, { onChange: () => { if (st.area && st.poly) st.poly = ''; refresh(); } });
+/* ----- λογική γρήγορων φίλτρων ----- */
+const QPRESETS = {
+  price: { sale:[[null,150000],[150000,250000],[250000,350000],[350000,500000],[500000,1000000],[1000000,null]],
+           rent:[[null,400],[400,600],[600,800],[800,1200],[1200,2000],[2000,null]],
+           auction:[[null,50000],[50000,100000],[100000,200000],[200000,350000],[350000,600000],[600000,null]] },
+  size: { std:[[null,30],[30,50],[50,75],[75,100],[100,150],[150,null]],
+          land:[[null,500],[500,1000],[1000,2000],[2000,5000],[5000,10000],[10000,null]] }
+};
+const QDEF = {
+  price:{ title:'Τιμή', min:'#sPmin', max:'#sPmax', key:['pmin','pmax'], unit:'€' },
+  size:{ title:'Μέγεθος', min:'#sSmin', max:'#sSmax', key:['smin','smax'], unit:'τ.μ.' }
+};
+const qNum = (n, unit) => { if (unit !== '€') return new Intl.NumberFormat('el-GR').format(n) + 'τ.μ.';
+  if (n >= 1e6) return '€' + (n / 1e6).toLocaleString('el-GR', {maximumFractionDigits:2}) + 'εκ.';
+  if (n >= 10000) return '€' + (n / 1000).toLocaleString('el-GR', {maximumFractionDigits:1}) + 'χιλ.'; return '€' + new Intl.NumberFormat('el-GR').format(n); };
+const qRange = (lo, hi, unit) => lo && hi ? `${qNum(lo, unit)} - ${qNum(hi, unit)}` : hi ? `Έως ${qNum(hi, unit)}` : lo ? `Άνω των ${qNum(lo, unit)}` : '';
+function qPresets(k){
+  if (k === 'price') return QPRESETS.price[st.deal] || QPRESETS.price.sale;
+  return QPRESETS.size[(st.type === 'Γη') ? 'land' : 'std'];
+}
+function syncQuick(){
+  ['price','size'].forEach(k => {
+    const d = QDEF[k], lo = +st[d.key[0]] || 0, hi = +st[d.key[1]] || 0, w = $(`.qwrap[data-q="${k}"]`);
+    const on = !!(lo || hi); w.querySelector('.qbtn span').textContent = on ? qRange(lo, hi, d.unit) : d.title;
+    w.querySelector('.qbtn').classList.toggle('on', on);
+  });
+  const bw = $('.qwrap[data-q="beds"]'), b = +st.beds || 0;
+  bw.querySelector('.qbtn span').textContent = b ? `${b}+ υπνοδωμάτια` : 'Υπνοδωμάτια'; bw.querySelector('.qbtn').classList.toggle('on', !!b);
+  $('#qClear').hidden = !ADVANCED.some(k => st[k]);
+}
+function applyField(sel, v){ const el = $(sel); el.value = v == null ? '' : v; el.dispatchEvent(new Event('input', {bubbles:true})); }
+function closeQuick(){ document.body.classList.remove('q-open'); $$('.qpop').forEach(p => p.hidden = true); $$('.qbtn').forEach(b => b.setAttribute('aria-expanded', 'false')); }
+function openQuick(k){
+  const w = $(`.qwrap[data-q="${k}"]`), pop = w.querySelector('.qpop'), was = !pop.hidden;
+  closeQuick(); if (was) return;
+  let sel = null;
+  if (k === 'beds'){
+    const cur = +st.beds || 0;
+    pop.innerHTML = `<h3>Υπνοδωμάτια <small>(τουλάχιστον)</small></h3><div class="qchips">${[1,2,3,4].map(n => `<button type="button" class="qchip${cur === n ? ' sel' : ''}" data-v="${n}">${n}+</button>`).join('')}</div>
+      <div class="qact"><button type="button" class="qlink" data-act="clear">Καθαρισμός</button><button type="button" class="btn btn-primary btn-sm" data-act="apply">Εφαρμογή</button></div>`;
+    sel = cur;
+    pop.onclick = e => {
+      const ch = e.target.closest('.qchip'), act = e.target.closest('[data-act]');
+      if (ch){ sel = sel === +ch.dataset.v ? 0 : +ch.dataset.v; $$('.qchip', pop).forEach(x => x.classList.toggle('sel', +x.dataset.v === sel)); }
+      if (act){ applyField('#sBeds', act.dataset.act === 'clear' ? '0' : String(sel || 0)); closeQuick(); }
+    };
+  } else {
+    const d = QDEF[k], lo = +st[d.key[0]] || '', hi = +st[d.key[1]] || '', pr = qPresets(k);
+    pop.innerHTML = `<h3>${d.title}</h3><div class="qchips">${pr.map((r, i) => `<button type="button" class="qchip${(r[0] || '') === lo && (r[1] || '') === hi ? ' sel' : ''}" data-i="${i}">${r[0] && r[1] ? qRange(r[0], r[1], d.unit) : r[1] ? 'Έως ' + qNum(r[1], d.unit) : 'Περισσότερα από ' + qNum(r[0], d.unit)}</button>`).join('')}</div>
+      <div class="qrange"><label><input type="number" min="0" inputmode="numeric" placeholder="από" value="${lo}" data-r="min"><span>${d.unit}</span></label><i>-</i><label><input type="number" min="0" inputmode="numeric" placeholder="έως" value="${hi}" data-r="max"><span>${d.unit}</span></label></div>
+      <div class="qact"><button type="button" class="qlink" data-act="clear">Καθαρισμός</button><button type="button" class="btn btn-primary btn-sm" data-act="apply">Εφαρμογή</button></div>`;
+    const imin = pop.querySelector('[data-r=min]'), imax = pop.querySelector('[data-r=max]');
+    pop.onclick = e => {
+      const ch = e.target.closest('.qchip'), act = e.target.closest('[data-act]');
+      if (ch){ const r = pr[+ch.dataset.i], on = ch.classList.contains('sel'); $$('.qchip', pop).forEach(x => x.classList.remove('sel'));
+        if (on){ imin.value = imax.value = ''; } else { ch.classList.add('sel'); imin.value = r[0] == null ? '' : r[0]; imax.value = r[1] == null ? '' : r[1]; } }
+      if (act){
+        if (act.dataset.act === 'clear'){ applyField(d.min, ''); applyField(d.max, ''); }
+        else { let a1 = imin.value, a2 = imax.value; if (a1 && a2 && +a1 > +a2) [a1, a2] = [a2, a1]; applyField(d.min, a1); applyField(d.max, a2); }
+        closeQuick();
+      }
+    };
+    pop.oninput = e => { if (e.target.matches('input')) $$('.qchip', pop).forEach(x => x.classList.remove('sel')); };
+  }
+  pop.hidden = false; w.querySelector('.qbtn').setAttribute('aria-expanded', 'true'); document.body.classList.add('q-open');
+}
+$('#quick').addEventListener('click', e => { const b = e.target.closest('.qbtn'); if (b) openQuick(b.closest('.qwrap').dataset.q); });
+document.addEventListener('click', e => { if (!e.target.closest('.qwrap')) closeQuick(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeQuick(); });
+$('#qClear').onclick = () => { $('#clearMore').click(); closeQuick(); };
+$('#moreBtn').addEventListener('click', closeQuick);
+
+/* ----- εναλλαγή προβολής: λίστα + χάρτης / μόνο χάρτης ----- */
+function setView(mapOnly){
+  $('#split').classList.toggle('explore', mapOnly);
+  $('#viewMap').setAttribute('aria-pressed', mapOnly); $('#viewSplit').setAttribute('aria-pressed', !mapOnly);
+  if (map) setTimeout(() => { map.resize(); }, 50);
+}
+$('#viewMap').onclick = () => setView(true);
+$('#viewSplit').onclick = () => setView(false);
+
 
 /* ---------- σχεδίαση περιοχής στον χάρτη ---------- */
 const drawBtn = $('#drawBtn'), drawLayer = $('#drawLayer'), drawLine = $('#drawLine');
@@ -403,11 +495,6 @@ RT_AUTH.onChange(u => { if (u && pendingSave){ pendingSave = false; openSaveSear
 
 $('#grid').addEventListener('mouseover', e => { const c = e.target.closest('.card'); if (c) highlight(c.dataset.id, true); });
 $('#grid').addEventListener('mouseout', e => { const c = e.target.closest('.card'); if (c) highlight(c.dataset.id, false); });
-$('#exploreBtn').onclick = () => {
-  const on = $('#split').classList.toggle('explore');
-  $('#exploreBtn').textContent = on ? 'Εμφάνιση λίστας ›' : '‹ Εξερεύνησε το χάρτη';
-  if (map) setTimeout(() => map.resize(), 0);
-};
 $('#mobToggle').onclick = () => {
   const s = $('#split'), toMap = s.dataset.mobile === 'list';
   s.dataset.mobile = toMap ? 'map' : 'list';
