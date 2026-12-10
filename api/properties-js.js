@@ -326,6 +326,7 @@ module.exports = async (req, res) => {
         listKeys: shape(row), detailKeys: shape(det),
         codeLikeInList: codeLike(row), codeLikeInDetail: codeLike(det),
         flagTitles: (row.flags || []).map(f => f.title),
+        characteristics: (det.characteristics || []).slice(0, 60),
         featuresDetected: detectFeat(row, det, [greekAd(det), cleanText(det.description, det.office)])
       };
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
