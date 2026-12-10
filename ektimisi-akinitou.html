@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Δωρεάν εκτίμηση ακινήτου | Realteg Real Estate</title>
+<meta name="description" content="Δωρεάν και χωρίς δέσμευση εκτίμηση της αξίας του ακινήτου σας από το Realteg Real Estate. Συμπληρώστε τη φόρμα και θα επικοινωνήσουμε μαζί σας.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0077c8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap&subset=greek" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="list">
+
+<header id="siteHeader"></header>
+
+<main>
+  <div class="wrap lst">
+    <h1>Δωρεάν εκτίμηση ακινήτου</h1>
+    <p class="lst-lead">Θέλετε να μάθετε πόσο αξίζει το ακίνητό σας; Συμπληρώστε μερικά στοιχεία και θα σας δώσουμε μια τεκμηριωμένη εκτίμηση τιμής πώλησης ή ενοικίου, δωρεάν και χωρίς καμία δέσμευση.</p>
+
+    <form class="lst-form" data-subject="Αίτημα δωρεάν εκτίμησης ακινήτου" id="lstForm">
+      <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
+
+      <section class="lst-card">
+        <h2>Το ακίνητο</h2>
+        <div class="lst-deal" role="radiogroup" aria-label="Τι σκοπεύετε να κάνετε">
+          <label><input type="radio" name="deal" value="Πώληση" checked><span>Πώληση</span></label>
+          <label><input type="radio" name="deal" value="Ενοικίαση"><span>Ενοικίαση</span></label>
+          <label><input type="radio" name="deal" value="Μόνο εκτίμηση αξίας"><span>Μόνο εκτίμηση</span></label>
+        </div>
+        <div class="lst-grid">
+          <div><label class="f" for="lType">Τύπος ακινήτου *</label>
+            <select id="lType" name="type" required>
+              <option value="">Επιλογή</option>
+              <option>Διαμέρισμα</option><option>Μονοκατοικία</option><option>Μεζονέτα</option>
+              <option>Επαγγελματικός χώρος</option><option>Οικόπεδο / γη</option><option>Άλλο</option>
+            </select></div>
+          <div><label class="f" for="lArea">Περιοχή *</label>
+            <input id="lArea" name="area" type="text" required autocomplete="off" placeholder="π.χ. Γλυφάδα"></div>
+          <div class="full"><label class="f" for="lAddr">Διεύθυνση</label>
+            <input id="lAddr" name="address" type="text" autocomplete="off" placeholder="π.χ. Ναπολέοντος Ζέρβα 14, Γλυφάδα"></div>
+          <div><label class="f" for="lSqm">Μέγεθος (τ.μ.) *</label>
+            <input id="lSqm" name="sqm" type="number" min="1" step="any" inputmode="decimal" required placeholder="π.χ. 60"></div>
+          <div><label class="f" for="lPrice">Τιμή που έχετε στο μυαλό σας (€)</label>
+            <input id="lPrice" name="price" type="number" min="0" step="1000" inputmode="numeric" placeholder="π.χ. 150000"></div>
+          <div><label class="f" for="lBeds">Υπνοδωμάτια</label>
+            <select id="lBeds" name="bedrooms"><option value="">—</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5+</option></select></div>
+          <div><label class="f" for="lYear">Έτος κατασκευής</label>
+            <input id="lYear" name="year" type="number" min="1800" max="2100" inputmode="numeric" placeholder="π.χ. 1995"></div>
+          <div class="full"><label class="f" for="lMsg">Επιπλέον πληροφορίες</label>
+            <textarea id="lMsg" name="message" placeholder="Όροφος, κατάσταση, ανακαίνιση, θέσεις στάθμευσης, κάτι που θέλετε να ξέρουμε…"></textarea></div>
+        </div>
+      </section>
+
+      <section class="lst-card">
+        <h2>Τα στοιχεία σας</h2>
+        <div class="lst-grid">
+          <div class="full"><label class="f" for="lName">Ονοματεπώνυμο *</label>
+            <input id="lName" name="name" type="text" required autocomplete="name"></div>
+          <div><label class="f" for="lPhone">Τηλέφωνο *</label>
+            <input id="lPhone" name="phone" type="tel" required autocomplete="tel"></div>
+          <div><label class="f" for="lEmail">Email</label>
+            <input id="lEmail" name="email" type="email" autocomplete="email"></div>
+          <div class="full"><label class="f" for="lWho">Είστε</label>
+            <select id="lWho" name="role"><option>Ιδιοκτήτης</option><option>Εκπρόσωπος ιδιοκτήτη</option><option>Άλλο</option></select></div>
+        </div>
+        <label class="lst-consent"><input type="checkbox" name="consent" value="Ναι" required>
+          <span>Συμφωνώ να χρησιμοποιηθούν τα στοιχεία μου για να επικοινωνήσει μαζί μου το γραφείο σχετικά με το ακίνητο, σύμφωνα με την <a href="politiki-aporritou.html" target="_blank" rel="noopener">Πολιτική Απορρήτου</a>.</span></label>
+        <button class="btn btn-primary" type="submit">Ζητήστε εκτίμηση</button>
+        <p class="form-note" role="status"></p>
+        <p class="lst-hint">Η εκτίμηση γίνεται με βάση τα στοιχεία της περιοχής και συγκρίσιμα ακίνητα. Για ακριβέστερο αποτέλεσμα μπορεί να χρειαστεί επίσκεψη στο ακίνητο. Για άμεση επικοινωνία καλέστε στο <a id="lstTel" href="#"></a>.</p>
+      </section>
+    </form>
+  </div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="data.js"></script>
+<script src="/ilist.js"></script>
+<script src="common.js"></script>
+<script src="auth.js"></script>
+<script>
+injectChrome();
+bindForms(document);
+initAreaAC(document.getElementById('lArea'));
+const t = document.getElementById('lstTel'); t.href = telHref(); t.textContent = CONFIG.phone;
+/* αν ο χρήστης είναι συνδεδεμένος, συμπληρώνουμε όνομα και email */
+if (window.RT_AUTH && RT_AUTH.onChange) RT_AUTH.onChange(() => {
+  const u = RT_AUTH.user, p = RT_AUTH.profile || {};
+  if (!u) return;
+  const n = document.getElementById('lName'), e = document.getElementById('lEmail');
+  if (n && !n.value) n.value = p.name || u.displayName || '';
+  if (e && !e.value) e.value = u.email || '';
+});
+</script>
+</body>
+</html>

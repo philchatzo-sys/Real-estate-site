@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Σύγκριση ακινήτων | Realteg Real Estate</title>
+<meta name="description" content="Συγκρίνετε ακίνητα δίπλα δίπλα: τιμή, τιμή ανά τ.μ., εμβαδόν, όροφος και χαρακτηριστικά.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0077c8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap&subset=greek" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="compare">
+
+<header id="siteHeader"></header>
+
+<main>
+  <div class="wrap cmp-page">
+    <h1>Σύγκριση ακινήτων</h1>
+    <p class="lst-lead" id="cmpLead"></p>
+    <div id="cmpTable"></div>
+  </div>
+</main>
+
+<footer id="siteFooter"></footer>
+
+<script src="data.js"></script>
+<script src="/ilist.js"></script>
+<script src="common.js"></script>
+<script src="auth.js"></script>
+<script>
+injectChrome();
+const q = new URLSearchParams(location.search).get('ids');
+let ids = (q ? q.split(',') : cmpGet()).map(String).filter(Boolean).slice(0, CMP_MAX);
+const root = document.getElementById('cmpTable');
+function draw(){
+  const list = ids.map(id => PROPERTIES.find(p => String(p.id) === id)).filter(Boolean);
+  document.getElementById('cmpLead').textContent = list.length >= 2 ? 'Τα επιλεγμένα ακίνητα δίπλα δίπλα. Η πιο συμφέρουσα τιμή ανά τ.μ. επισημαίνεται.' : '';
+  if (list.length < 2){
+    root.innerHTML = '<div class="empty" style="margin:30px 0"><h2>Επιλέξτε τουλάχιστον 2 ακίνητα</h2><p>Στη σελίδα αναζήτησης τσεκάρετε «Σύγκριση» σε δύο ή τρία ακίνητα και πατήστε «Σύγκριση».</p><a class="btn btn-blue" href="anazitisi.html?deal=sale">Δείτε ακίνητα</a></div>';
+    return;
+  }
+  const pp = p => p.deal !== 'rent' && p.sqm > 0 ? Math.round(p.price / p.sqm) : null;
+  const vals = list.map(pp).filter(v => v), best = vals.length > 1 ? Math.min(...vals) : null;
+  const rows = [
+    ['Κατηγορία', p => DEALS[p.deal].label],
+    ['Τιμή', p => (p.deal === 'auction' ? 'Εκκίνησης: ' : '') + eur(p.price) + (p.deal === 'rent' ? ' /μήνα' : '')],
+    ['Τιμή ανά τ.μ.', p => { const v = pp(p); return v ? `<span class="${v === best ? 'cmp-best' : ''}">${eur(v)}/τ.μ.${v === best ? ' ★' : ''}</span>` : '-'; }],
+    ['Τύπος', p => esc(typeLabel(p))],
+    ['Περιοχή', p => esc(p.area)],
+    ['Επιφάνεια', p => p.sqm ? p.sqm + ' τ.μ.' : '-'],
+    ['Υπνοδωμάτια', p => p.beds || '-'],
+    ['Μπάνια', p => p.baths || '-'],
+    ['Όροφος', p => p.floor && p.floor !== '-' ? esc(p.floor) : '-'],
+    ['Έτος κατασκευής', p => p.year || '-'],
+    ['Ενεργειακή κλάση', p => p.deal === 'auction' ? '-' : (p.energy && p.energy !== '-' ? esc(p.energy) : '-')],
+    ['Πλειστηριασμός', p => p.deal === 'auction' && p.auctionDate ? fmtDate(p.auctionDate) : null],
+    ['Κωδικός', p => esc(p.id)]
+  ].filter(r => list.some(p => r[1](p) !== null));
+  const head = list.map(p => `<th scope="col"><a class="cmp-ph" href="${propUrl(p)}" target="_blank" rel="noopener">${thumb(p)}</a>
+    <a class="cmp-title" href="${propUrl(p)}" target="_blank" rel="noopener">${esc(p.title)}</a>
+    <button type="button" class="cmp-rm" data-rm="${esc(p.id)}">Αφαίρεση</button></th>`).join('');
+  root.innerHTML = `<div class="cmp-wrap"><table class="cmp-tbl"><thead><tr><td></td>${head}</tr></thead><tbody>
+    ${rows.map(r => `<tr><th scope="row">${r[0]}</th>${list.map(p => `<td>${r[1](p) === null ? '-' : r[1](p)}</td>`).join('')}</tr>`).join('')}
+  </tbody></table></div>
+  <div class="cmp-actions"><a class="btn btn-ghost" href="anazitisi.html?deal=${list[0].deal}">← Προσθήκη άλλου ακινήτου</a><button type="button" class="btn btn-ghost" onclick="window.print()">Εκτύπωση</button></div>`;
+}
+root.addEventListener('click', e => {
+  const b = e.target.closest('[data-rm]'); if (!b) return;
+  ids = ids.filter(x => x !== b.dataset.rm); cmpSet(ids); history.replaceState(null, '', 'sygkrisi.html?ids=' + ids.join(',')); draw();
+});
+cmpSet(ids);
+draw();
+</script>
+</body>
+</html>

@@ -132,6 +132,15 @@
   </div>
 </section>
 
+<section id="recs" class="recs-sec" aria-label="Προτάσεις για εσάς" hidden>
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Προτάσεις για εσάς</h2><p id="recsSub">Ακίνητα που ταιριάζουν στις αναζητήσεις σας.</p></div>
+    </div>
+    <div class="grid" id="recGrid"></div>
+  </div>
+</section>
+
 <section id="akinita">
   <div class="wrap">
     <div class="sec-head">
@@ -143,6 +152,13 @@
       </div>
     </div>
     <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<section id="perioxes" aria-label="Ακίνητα ανά περιοχή" hidden style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><div><h2>Ακίνητα ανά περιοχή</h2><p>Δείτε όλα τα διαθέσιμα ακίνητα της περιοχής που σας ενδιαφέρει.</p></div></div>
+    <p id="areaChips" style="display:flex;flex-wrap:wrap;gap:8px;margin:0"></p>
   </div>
 </section>
 
@@ -209,6 +225,7 @@
         <textarea name="message" placeholder="Περιοχή, τύπος και τετραγωνικά του ακινήτου" required aria-label="Στοιχεία ακινήτου"></textarea>
         <button class="btn btn-primary" type="submit">Ζητήστε δωρεάν εκτίμηση</button>
         <p class="form-note"></p>
+        <a href="ektimisi-akinitou.html" style="font-size:.88rem;font-weight:600;text-decoration:underline;text-align:center">Συμπληρώστε την πλήρη φόρμα εκτίμησης →</a>
       </form>
     </div>
   </div>
@@ -364,6 +381,26 @@ bindForms(document);
     $('#wlBody').hidden = !html; $('#wlRail').innerHTML = html;
     sec.hidden = !(html || !user);                    // συνδεδεμένος χωρίς αναζητήσεις: δεν χρειάζεται κάρτα
     updNext();
+    renderRecs(items.slice(0, 3));
+  }
+  /* Προτάσεις: ακίνητα που ταιριάζουν στις τελευταίες αναζητήσεις και δεν έχει δει ή αποθηκεύσει */
+  function renderRecs(list){
+    const secR = $('#recs'); if (!secR) return;
+    let seen = []; try { seen = JSON.parse(localStorage.getItem('rt:viewed') || '[]'); } catch(e){}
+    const skip = new Set(seen.map(String)); favs.forEach(f => skip.add(String(f)));
+    const out = [], used = new Set();
+    list.forEach(it => {
+      let st; try { st = stateFromQuery(new URLSearchParams(it.q)); st.favOnly = false; } catch(e){ return; }
+      PROPERTIES.filter(p => matchesProp(p, st) && !skip.has(String(p.id)) && !used.has(p.id))
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 6)
+        .forEach(p => { used.add(p.id); out.push(p); });
+    });
+    const picks = out.slice(0, 8);
+    secR.hidden = picks.length < 2;
+    if (picks.length < 2) return;
+    const g = $('#recGrid'); const paint = () => { g.innerHTML = picks.map(cardHTML).join(''); };
+    paint();
+    if (!g.dataset.bound){ g.dataset.bound = '1'; bindFavs(g, paint); }
   }
   const rail = $('#wlRail'), next = $('#wlNext');
   function updNext(){ next.hidden = rail.scrollWidth - rail.clientWidth - rail.scrollLeft < 8; }
@@ -377,6 +414,13 @@ bindForms(document);
     render();
     if (u){ try { saved = await RT_AUTH.getSearches(); } catch(e){ saved = []; } render(); }
   });
+})();
+
+/* Ακίνητα ανά περιοχή: σύνδεσμοι προς τις σελίδες /perioxi/... */
+(function(){
+  const ac = areaCounts().slice(0, 18); if (!ac.length) return;
+  $('#areaChips').innerHTML = ac.map(a => `<a class="btn btn-ghost btn-sm" href="perioxi/${esc(a.slug)}">${esc(a.name)} <span style="opacity:.6">(${a.n})</span></a>`).join('');
+  $('#perioxes').hidden = false;
 })();
 </script>
 </body>

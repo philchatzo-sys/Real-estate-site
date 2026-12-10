@@ -35,6 +35,7 @@
             <button type="button" role="menuitem" id="shMore" hidden><span class="share-ic more"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>Περισσότερες επιλογές…</button>
           </div>
         </div>
+        <button type="button" class="act-btn" id="printBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 01-1-1v-6a2 2 0 012-2h14a2 2 0 012 2v6a1 1 0 01-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg><span>Εκτύπωση / PDF</span></button>
         <button type="button" class="act-btn" id="saveBtn" aria-pressed="false"><svg class="heart" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.6 1.1 4.6 2.7h2C14 6.1 15.6 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg><span id="saveLbl">Αποθήκευση</span></button>
       </div>
     </div>
@@ -129,6 +130,7 @@ if (!p){
   root.innerHTML = '<div class="empty" style="margin:30px 0"><h2>Το ακίνητο δεν βρέθηκε</h2><p>Μπορεί να έχει πουληθεί ή να αφαιρέθηκε η αγγελία.</p><a class="btn btn-blue" href="anazitisi.html?deal=sale">Δείτε όλα τα ακίνητα</a></div>';
 } else {
   document.title = `${p.title}, ${p.area} | Realteg Real Estate`;
+  try { const v = JSON.parse(localStorage.getItem('rt:viewed') || '[]').filter(x => String(x) !== String(p.id)); v.unshift(p.id); localStorage.setItem('rt:viewed', JSON.stringify(v.slice(0, 60))); } catch(e){}
   buildCrumbs();
   initActions();
 
@@ -153,8 +155,20 @@ if (!p){
   const imgs = p.images && p.images.length ? p.images : [];
   const thumbs = imgs.length > 1 ? `<div class="thumbs">${imgs.map((u, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}" aria-label="Φωτογραφία ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
 
+  const calc = p.deal !== 'sale' || !(p.price > 0) ? '' : `<section class="mort" id="mort" aria-labelledby="mortH">
+        <h2 id="mortH" style="font-size:1.3rem;margin:26px 0 4px">Υπολογισμός δόσης στεγαστικού</h2>
+        <p class="form-note" style="margin:0 0 12px">Ενδεικτικός υπολογισμός. Η πραγματική δόση εξαρτάται από την τράπεζα και την εξέτασή σας.</p>
+        <div class="mort-grid">
+          <label>Προκαταβολή <b id="mDpV"></b><input type="range" id="mDp" min="10" max="70" step="5" value="25"></label>
+          <label>Διάρκεια <b id="mYrV"></b><input type="range" id="mYr" min="5" max="35" step="1" value="25"></label>
+          <label>Επιτόκιο (ετήσιο, %)<input type="number" id="mRate" min="0.5" max="15" step="0.1" value="4"></label>
+        </div>
+        <div class="mort-out"><div><span>Μηνιαία δόση</span><b id="mPay"></b></div><div><span>Ποσό δανείου</span><b id="mLoan"></b></div><div><span>Συνολικοί τόκοι</span><b id="mInt"></b></div></div>
+        <button type="button" class="btn btn-blue" id="mAsk">Ζητήστε προσφορά χρηματοδότησης</button>
+      </section>`;
   root.innerHTML = `<div class="prop">
     <div>
+      <div class="print-only print-head"><img src="logo.png" alt="Realteg Real Estate"><div><b>Realteg Real Estate</b><br>${allPhones().map(esc).join(' · ')} · info@realteg.com · www.realteg.com<br>Κωδικός ακινήτου: ${esc(p.id)}</div></div>
       <div class="gallery"><div class="thumb main sl-always" id="mainImg" data-id="${esc(p.id)}">${thumb(p)}${slideBtns(p)}<span class="tag ${p.deal}">${DEALS[p.deal].label}</span></div>${thumbs}</div>
       <h1>${esc(p.title)}</h1>
       <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)}</div>
@@ -163,6 +177,7 @@ if (!p){
       <div class="spec">${spec}</div>
       <h2 style="font-size:1.3rem">Περιγραφή</h2>
       <div class="desc">${descHTML(p.desc)}</div>
+      ${calc}
       ${p.lat && p.lng ? `<h2 style="font-size:1.3rem;margin-top:24px">Τοποθεσία</h2><div id="propMap" role="region" aria-label="Χάρτης τοποθεσίας"></div>
         <p class="form-note" style="margin-top:8px">${CONFIG.exactPinOnPropertyPage ? '' : 'Η ένδειξη είναι ενδεικτική. Την ακριβή διεύθυνση θα την μάθετε κατά τη συνεννόηση για επίσκεψη.'}</p>` : ''}
       <p class="form-note" style="margin-top:12px">Οι τιμές και τα στοιχεία είναι ενδεικτικά και μπορεί να αλλάξουν χωρίς προειδοποίηση.</p>
@@ -185,6 +200,24 @@ if (!p){
     </aside>
   </div>`;
   bindForms(root);
+  $('#printBtn').onclick = () => window.print();
+  if (calc){
+    const f = n => new Intl.NumberFormat('el-GR', {maximumFractionDigits:0}).format(n) + ' €';
+    const upd = () => {
+      const dp = +$('#mDp').value, yr = +$('#mYr').value, rate = Math.max(0, +$('#mRate').value || 0);
+      const loan = Math.round(p.price * (1 - dp / 100)), n = yr * 12, r = rate / 1200;
+      const pay = r ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n;
+      $('#mDpV').textContent = dp + '% (' + f(p.price * dp / 100) + ')'; $('#mYrV').textContent = yr + ' έτη';
+      $('#mPay').textContent = f(pay); $('#mLoan').textContent = f(loan); $('#mInt').textContent = f(pay * n - loan);
+      return {dp, yr, rate, loan, pay};
+    };
+    ['mDp','mYr','mRate'].forEach(i => $('#' + i).addEventListener('input', upd)); upd();
+    $('#mAsk').onclick = () => {
+      const s = upd(), ta = document.querySelector('.side textarea[name="message"]');
+      if (ta) ta.value = `Θα ήθελα προσφορά χρηματοδότησης για το ακίνητο ${p.id} (${p.title}, ${p.area}). Προκαταβολή ${s.dp}%, δάνειο περίπου ${f(s.loan)}, διάρκεια ${s.yr} έτη, επιτόκιο ${s.rate}% (δόση περίπου ${f(s.pay)}/μήνα).`;
+      const side = document.querySelector('.side'); side.scrollIntoView({behavior:'smooth', block:'center'}); if (ta) setTimeout(() => ta.focus(), 400);
+    };
+  }
 
   /* slider: βέλη, μικρογραφίες, swipe και πλήκτρα ← → */
   const gal = imgs;

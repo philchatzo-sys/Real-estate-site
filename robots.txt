@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /logariasmos.html
+Disallow: /sygkrisi.html
+Disallow: /api/
+
+Sitemap: https://www.realteg.com/sitemap.xml

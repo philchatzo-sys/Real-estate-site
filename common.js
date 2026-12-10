@@ -148,6 +148,7 @@ function injectChrome(){
           <li><a href="anazitisi.html?deal=rent">Ενοικίαση</a></li>
           <li><a href="${pre}#grafeio">Το γραφείο</a></li>
           <li><a href="katachorisi-akinitou.html" class="hl">Καταχώρηση ακινήτου</a></li>
+          <li><a href="ektimisi-akinitou.html">Δωρεάν εκτίμηση ακινήτου</a></li>
         </ul>
       </nav>
       <div class="f-contact">
@@ -163,6 +164,7 @@ function injectChrome(){
     </div></div>`;
   }
   initLang();
+  cmpBar();
 }
 
 /* ---------- φόρμες ---------- */
@@ -198,6 +200,53 @@ let favs = new Set();
 try { favs = new Set(JSON.parse(localStorage.getItem('realteg_favs') || '[]')); } catch(e){}
 const saveFavs = () => { try { localStorage.setItem('realteg_favs', JSON.stringify([...favs])); } catch(e){} if (window.RT_AUTH && RT_AUTH.pushFavs) RT_AUTH.pushFavs(); };
 
+/* ---------- διευθύνσεις περιοχών (ίδιος κανόνας με το api/perioxi.js) ---------- */
+const _DIG = [['ου','ou'],['αυ','av'],['ευ','ev'],['αι','ai'],['ει','ei'],['οι','oi'],['υι','yi'],['μπ','b'],['ντ','d'],['γκ','g'],['γγ','ng']];
+const _LET = {α:'a',β:'v',γ:'g',δ:'d',ε:'e',ζ:'z',η:'i',θ:'th',ι:'i',κ:'k',λ:'l',μ:'m',ν:'n',ξ:'x',ο:'o',π:'p',ρ:'r',σ:'s',ς:'s',τ:'t',υ:'y',φ:'f',χ:'ch',ψ:'ps',ω:'o'};
+function slugify(s){
+  let t = String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  _DIG.forEach(([g, l]) => { t = t.split(g).join(l); });
+  t = t.split('').map(ch => _LET[ch] || ch).join('');
+  return t.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+function areaCounts(){                       /* [{name, slug, n}] από τα ακίνητα, φθίνουσα σειρά πλήθους */
+  const m = new Map(); PROPERTIES.forEach(p => { const a = String(p.area || '').trim(); if (a) m.set(a, (m.get(a) || 0) + 1); });
+  const used = new Set(), out = [];
+  [...m.keys()].sort((x, y) => x.localeCompare(y, 'el')).forEach(name => {
+    let s = slugify(name) || 'perioxi', k = 2; const base = s; while (used.has(s)) s = base + '-' + (k++);
+    used.add(s); out.push({name, slug:s, n:m.get(name)});
+  });
+  return out.sort((a, b) => b.n - a.n);
+}
+
+/* ---------- σύγκριση ακινήτων (έως 3, αποθηκεύονται στη συσκευή) ---------- */
+const CMP_MAX = 3;
+function cmpGet(){ try { const a = JSON.parse(localStorage.getItem('rt:cmp') || '[]'); return Array.isArray(a) ? a.map(String).slice(0, CMP_MAX) : []; } catch(e){ return []; } }
+function cmpSet(a){ try { localStorage.setItem('rt:cmp', JSON.stringify(a.slice(0, CMP_MAX))); } catch(e){} cmpBar(); }
+function cmpBar(){
+  let b = document.getElementById('cmpBar');
+  const ids = cmpGet().filter(id => PROPERTIES.some(p => String(p.id) === id));
+  if (!ids.length){ if (b) b.hidden = true; document.querySelectorAll('input[data-cmp]').forEach(x => x.checked = false); return; }
+  if (!b){ b = document.createElement('div'); b.id = 'cmpBar'; b.className = 'cmp-bar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Σύγκριση ακινήτων'); document.body.appendChild(b);
+    b.addEventListener('click', e => { if (e.target.closest('[data-cmp-clear]')) cmpSet([]); }); }
+  b.hidden = false;
+  const thumbs = ids.map(id => { const p = PROPERTIES.find(x => String(x.id) === id); return `<span class="cmp-t" title="${esc(p.title)}">${p.images && p.images[0] ? `<img src="${esc(p.images[0])}" alt="">` : ''}<b>${esc(p.area)}</b></span>`; }).join('');
+  b.innerHTML = `<div class="cmp-in"><div class="cmp-ts">${thumbs}</div><span class="cmp-n">${ids.length}/${CMP_MAX} ακίνητα</span>
+    ${ids.length >= 2 ? `<a class="btn btn-blue btn-sm" href="sygkrisi.html?ids=${ids.map(encodeURIComponent).join(',')}">Σύγκριση</a>` : '<span class="cmp-need">Επιλέξτε ακόμα ένα</span>'}
+    <button type="button" class="btn btn-ghost btn-sm" data-cmp-clear>Καθαρισμός</button></div>`;
+  document.querySelectorAll('input[data-cmp]').forEach(x => x.checked = ids.includes(x.dataset.cmp));
+}
+document.addEventListener('change', e => {
+  const x = e.target.closest && e.target.closest('input[data-cmp]'); if (!x) return;
+  const id = String(x.dataset.cmp); let a = cmpGet().filter(v => v !== id);
+  if (x.checked){
+    if (a.length >= CMP_MAX){ x.checked = false; alert('Μπορείτε να συγκρίνετε έως ' + CMP_MAX + ' ακίνητα ταυτόχρονα. Αφαιρέστε ένα για να προσθέσετε άλλο.'); return; }
+    a.push(id);
+  }
+  cmpSet(a);
+});
+window.addEventListener('storage', e => { if (e.key === 'rt:cmp') cmpBar(); });
+
 /* ---------- κάρτα ακινήτου (ο σύνδεσμος ανοίγει σε νέο tab) ---------- */
 function priceBlock(p){
   const label = p.deal === 'auction' ? '<div class="price-label">Τιμή εκκίνησης</div>' : '';
@@ -221,6 +270,7 @@ function cardHTML(p){
       <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)}</div>
       ${auctionLine}
       <div class="facts"><span><b>${p.sqm}</b> τ.μ.</span>${bl ? `<span><b>${esc(bl)}</b></span>` : ''}${p.baths ? `<span><b>${p.baths}</b> μπάνια</span>` : ''}</div>
+      <label class="cmp-chk"><input type="checkbox" data-cmp="${esc(p.id)}"${cmpGet().includes(String(p.id)) ? ' checked' : ''}> Σύγκριση</label>
     </div>
   </article>`;
 }
@@ -239,6 +289,7 @@ function cardCompactHTML(p){
     ${slideBtns(p)}
     ${badge}
     <button class="fav" data-fav="${esc(p.id)}" aria-pressed="${favs.has(p.id)}" aria-label="Προσθήκη στα αγαπημένα">${favs.has(p.id) ? '♥' : '♡'}</button>
+    <label class="cmp-chk on-card"><input type="checkbox" data-cmp="${esc(p.id)}"${cmpGet().includes(String(p.id)) ? ' checked' : ''}> Σύγκριση</label>
     <div class="ocard-text">
       <div class="o-row"><span class="o-price"${p.deal === 'auction' ? ' title="Τιμή εκκίνησης"' : ''}>${eur(p.price)}${suffix}</span>${pp ? `<span class="o-pp">${pp}</span>` : ''}</div>
       <div class="o-line">${esc(line)}</div>

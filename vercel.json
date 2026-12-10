@@ -1,12 +1,34 @@
 {
   "functions": {
-    "api/properties-js.js": { "maxDuration": 30 },
-    "api/alerts.js": { "maxDuration": 60, "includeFiles": "*.js" }
+    "api/properties-js.js": {
+      "maxDuration": 30
+    },
+    "api/alerts.js": {
+      "maxDuration": 60,
+      "includeFiles": "*.js"
+    },
+    "api/perioxi.js": {
+      "maxDuration": 30
+    }
   },
   "rewrites": [
-    { "source": "/ilist.js", "destination": "/api/properties-js" }
+    {
+      "source": "/ilist.js",
+      "destination": "/api/properties-js"
+    },
+    {
+      "source": "/perioxi/:slug",
+      "destination": "/api/perioxi?slug=:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/perioxi?sitemap=1"
+    }
   ],
   "crons": [
-    { "path": "/api/alerts", "schedule": "0 7 * * *" }
+    {
+      "path": "/api/alerts",
+      "schedule": "0 7 * * *"
+    }
   ]
 }
