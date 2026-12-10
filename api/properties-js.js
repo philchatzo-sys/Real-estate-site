@@ -143,7 +143,14 @@ function labelsOf(o, out = [], depth = 0) {
   return out;
 }
 function detectFeat(p, d, extra) {
-  const segs = labelsOf(d).concat(labelsOf({ flags: p.flags, features: p.features, tags: p.tags }), extra || []).map(n2);
+  /* τα «characteristics» του iList έχουν τη μορφή {title:'Θέρμανση', types:['Αυτόνομη']}: φτιάχνουμε φράσεις «τίτλος τύπος» και «τύπος τίτλος» */
+  const pairs = [];
+  (Array.isArray(d && d.characteristics) ? d.characteristics : []).forEach(c => {
+    const t = String(c.title || ''), ty = Array.isArray(c.types) ? c.types : [];
+    pairs.push(t + ' ' + ty.join(' '));
+    ty.forEach(x => { pairs.push(t + ' ' + x); pairs.push(x + ' ' + t); pairs.push(x); });
+  });
+  const segs = labelsOf(d).concat(pairs).concat(labelsOf({ flags: p.flags, features: p.features, tags: p.tags }), extra || []).map(n2);
   const out = [];
   for (const [key, rx] of Object.entries(FEAT_RX)) {
     const g = new RegExp(rx.source, 'g');
