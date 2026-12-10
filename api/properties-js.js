@@ -201,7 +201,7 @@ function mapSub(p, type) {
   return undefined;
 }
 
-const FLOORS = [[/2nd basement/gi,'2ο υπόγειο'],[/semi-basement/gi,'Ημιυπόγειο'],[/basement/gi,'Υπόγειο'],[/elevated ground floor/gi,'Υπερυψωμένο ισόγειο'],[/ground floor/gi,'Ισόγειο'],[/mezzanine/gi,'Ημιόροφος'],
+const FLOORS = [[/2nd basement/gi,'2ο υπόγειο'],[/semi-basement/gi,'Ημιυπόγειο'],[/basement/gi,'Υπόγειο'],[/elevated ground floor/gi,'Υπερυψωμένο ισόγειο'],[/ground floor/gi,'Ισόγειο'],[/mezzanine/gi,'Ημιόροφος'],[/penthouse/gi,'Ρετιρέ'],
   [/\b(\d+)(st|nd|rd|th)\b/gi,'$1ος'],[/17th \+/gi,'17ος+']];
 function floorEl(t){ let s = String(t || ''); FLOORS.forEach(([re, r]) => { s = s.replace(re, r); }); return s; }
 
