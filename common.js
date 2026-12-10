@@ -16,6 +16,8 @@ const TYPES = [
   {key:'Λοιπά',         one:'Άλλο ακίνητο'}
 ];
 const typeLabel = p => (TYPES.find(t => t.key === p.type) || {one:p.type}).one;
+/* κωδικός ακινήτου όπως τον έχει το iList CRM (αν δεν υπάρχει, το id) */
+const codeOf = p => String(p.code || p.id || '');
 const propUrl = p => 'akinito.html?id=' + encodeURIComponent(p.id);
 const telHref = n => { const d = (n || CONFIG.phone).replace(/[^\d+]/g, ''); return 'tel:' + (d.startsWith('+') ? d : '+30' + d); };
 const allPhones = () => [CONFIG.phone, ...[...(CONFIG.mobiles || [])].sort()];   // σταθερό πρώτα, μετά τα κινητά (690… πριν το 693…)
@@ -383,13 +385,37 @@ function bindFavs(container, rerender){
 const FIELD = { area:'#sArea', type:'#sType', pmin:'#sPmin', pmax:'#sPmax', smin:'#sSmin', smax:'#sSmax', beds:'#sBeds', baths:'#sBaths', year:'#sYear' };
 const ADVANCED = ['pmin','pmax','smin','smax','beds','baths','year'];
 const NUMERIC_SELECTS = ['beds','baths'];
-const SORTS = ['new','pa','pd','sa','sd','ad'];
+const SORTS = ['new','nw','pa','pd','ma','md','sa','sd','ad'];
+/* φίλτρα του παραθύρου «Φίλτρα» (δεν έχουν δικό τους πεδίο στη φόρμα) */
+const EXTRA = ['sub','code','parking','energy','yr','feat','view'];
+const csv = v => String(v || '').split(/[|,]/).map(x => x.trim()).filter(Boolean);
+/* ενεργειακή κλάση: δέχεται λατινικά ή ελληνικά γράμματα και τα κάνει ελληνικά (Α+, Α, Β+, Β, Γ, Δ, Ε, Ζ, Η) */
+const ENERGY_ORDER = ['Α+','Α','Β+','Β','Γ','Δ','Ε','Ζ','Η'];
+const ENERGY_MAP = {A:'Α', B:'Β', C:'Γ', D:'Δ', E:'Ε', F:'Ζ', Z:'Ζ', G:'Η', H:'Η'};
+function energyKey(e){
+  let s = String(e || '').trim().toUpperCase().replace(/\s+/g, ''); if (!s) return '';
+  const plus = s.endsWith('+'); s = s.replace('+', ''); if (s.length !== 1) return '';
+  s = (ENERGY_MAP[s] || s) + (plus ? '+' : '');
+  return ENERGY_ORDER.includes(s) ? s : '';
+}
+const YEAR_RANGES = [['b1980','Πριν το 1980',0,1979], ['1980','1980 - 2000',1980,2000], ['2001','2001 - 2010',2001,2010], ['2011','2011 - 2020',2011,2020], ['new','Μετά το 2020',2021,9999]];
+/* mode: 'all' = πρέπει να τα έχει όλα, 'any' = αρκεί ένα */
+const FEAT_GROUPS = [
+  {id:'feat', title:'Παροχές', mode:'all', items:[['heat_floor','Ενδοδαπέδια θέρμανση'],['heat_central','Κεντρική θέρμανση'],['heat_auto','Αυτόνομη θέρμανση'],['gas','Φυσικό αέριο'],['fireplace','Τζάκι'],['pool','Πισίνα'],['ev','Φορτιστής EV'],['garden','Κήπος']]},
+  {id:'feat', title:'Χαρακτηριστικά', mode:'all', items:[['furnished','Επιπλωμένο'],['luxury','Πολυτελές'],['student','Φοιτητικό'],['invest','Επενδυτικό'],['golden','Golden Visa'],['exclusive','Αποκλειστικό'],['construction','Υπό κατασκευή'],['renovated','Ανακαινισμένο']]},
+  {id:'view', title:'Θέα', mode:'any', items:[['view_city','Πόλη'],['view_green','Πράσινο'],['view_lake','Λίμνη'],['view_monument','Μνημείο'],['view_mountain','Βουνό'],['view_park','Πάρκο'],['view_sea','Θάλασσα'],['view_panoramic','Πανοραμική']]}
+];
+const FEAT_LABEL = {}; FEAT_GROUPS.forEach(g => g.items.forEach(([k, l]) => FEAT_LABEL[k] = l));
 const RESULTS_PAGE = 'anazitisi.html';
 /* Η «Κατοικία» της αρχικής σελίδας καλύπτει τρεις τύπους */
 const GROUPS = { 'Κατοικία': ['Διαμερίσματα', 'Μονοκατοικίες', 'Μεζονέτες'] };
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
 
-const newState = () => ({ deal:'sale', area:'', type:'', sub:'', pmin:'', pmax:'', smin:'', smax:'', beds:0, baths:0, year:'', sort:'new', favOnly:false, poly:'' });
+const newState = () => ({ deal:'sale', area:'', type:'', sub:'', pmin:'', pmax:'', smin:'', smax:'', beds:0, baths:0, year:'', code:'', parking:0, energy:'', yr:'', feat:'', view:'', sort:'new', favOnly:false, poly:'' });
+/* πόσα φίλτρα είναι ενεργά (για το σήμα στο κουμπί «Φίλτρα») */
+function filterCount(st){
+  return [st.pmin || st.pmax, st.smin || st.smax, st.beds, st.baths, st.year, st.sub && !st.type, st.code, st.parking, st.energy, st.yr, st.feat, st.view].filter(Boolean).length;
+}
 
 /* =====================================================
    ΠΕΡΙΟΧΕΣ για την αυτόματη συμπλήρωση (εμφανίζονται όσο πληκτρολογεί ο χρήστης).
@@ -521,7 +547,7 @@ function searchFormHTML(opts = {}){
 
 function readForm(st){
   for (const k in FIELD){ const v = $(FIELD[k]).value; st[k] = NUMERIC_SELECTS.includes(k) ? +v : v; }
-  if (st.sub && SUB_PARENT[st.sub] !== st.type) st.sub = '';
+  if (st.sub) st.sub = csv(st.sub).filter(x => !st.type || SUB_PARENT[x] === st.type || (GROUPS[st.type] || []).includes(SUB_PARENT[x])).join('|');
 }
 function writeForm(st){
   initAreaAC($('#sArea'), {up: document.body.dataset.page === 'home'});
@@ -534,7 +560,7 @@ function writeForm(st){
 }
 function syncSearchUI(st){
   $$('#searchForm .deal-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.deal === st.deal));
-  const n = ADVANCED.filter(k => st[k]).length;
+  const n = filterCount(st);
   $('#filterBadge').textContent = n; $('#filterBadge').hidden = !n;
 }
 /* onChange(dealChanged) καλείται σε κάθε αλλαγή. onSubmit καλείται στο κουμπί Αναζήτηση (αρχική σελίδα). */
@@ -546,7 +572,7 @@ function initSearch(st, { onChange, onSubmit } = {}){
   $('#moreBtn').onclick = () => { const open = $('#morePanel').hidden; $('#morePanel').hidden = !open; $('#moreBtn').setAttribute('aria-expanded', open); };
   $('#clearMore').onclick = () => {
     for (const k in FIELD) $(FIELD[k]).value = NUMERIC_SELECTS.includes(k) ? '0' : '';
-    readForm(st); syncSearchUI(st); onChange && onChange(false);
+    readForm(st); EXTRA.forEach(k => { if (k === 'sub' && st.type) return; st[k] = k === 'parking' ? 0 : ''; }); syncSearchUI(st); onChange && onChange(false);
   };
   form.addEventListener('submit', e => { e.preventDefault(); readForm(st); onSubmit && onSubmit(); });
 }
@@ -591,11 +617,25 @@ function simplifyPts(pts, eps){          /* Douglas–Peucker */
   }
   return pts.filter((_, i) => keep[i]);
 }
+function codeMatch(p, q){
+  const t = String(q).trim().toLowerCase(); if (!t) return true;
+  return codeOf(p).toLowerCase().includes(t) || String(p.id).toLowerCase() === t;
+}
+function yearMatch(p, ids){
+  if (!p.year) return false;
+  return csv(ids).some(id => { const r = YEAR_RANGES.find(x => x[0] === id); return r && p.year >= r[2] && p.year <= r[3]; });
+}
 function matchesProp(p, st, ignoreDeal){
   return (ignoreDeal || !st.deal || p.deal === st.deal) &&
     (!st.area || areaMatch(p, st.area)) &&
     (!st.type || p.type === st.type || (GROUPS[st.type] || []).includes(p.type)) &&
-    (!st.sub || subOf(p) === st.sub) &&
+    (!st.sub || csv(st.sub).includes(subOf(p))) &&
+    (!st.code || codeMatch(p, st.code)) &&
+    (!st.parking || (p.parking || 0) >= +st.parking) &&
+    (!st.energy || csv(st.energy).includes(energyKey(p.energy))) &&
+    (!st.yr || yearMatch(p, st.yr)) &&
+    (!st.feat || csv(st.feat).every(k => (p.feat || []).includes(k))) &&
+    (!st.view || csv(st.view).some(k => (p.feat || []).includes(k))) &&
     (!st.pmin || p.price >= +st.pmin) &&
     (!st.pmax || p.price <= +st.pmax) &&
     (!st.smin || p.sqm >= +st.smin) &&
@@ -608,7 +648,10 @@ function matchesProp(p, st, ignoreDeal){
 }
 function sortProps(list, sort){
   const s = {
-    new:(a,b) => String(b.date || '').localeCompare(String(a.date || '')) || (+b.id || 0) - (+a.id || 0),
+    new:(a,b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || String(b.date || '').localeCompare(String(a.date || '')) || (+b.id || 0) - (+a.id || 0),
+    nw:(a,b) => String(b.date || '').localeCompare(String(a.date || '')) || (+b.id || 0) - (+a.id || 0),
+    ma:(a,b) => (a.sqm > 0 ? a.price / a.sqm : 1e12) - (b.sqm > 0 ? b.price / b.sqm : 1e12),
+    md:(a,b) => (b.sqm > 0 ? b.price / b.sqm : -1) - (a.sqm > 0 ? a.price / a.sqm : -1),
     pa:(a,b) => a.price - b.price,
     pd:(a,b) => b.price - a.price,
     sa:(a,b) => a.sqm - b.sqm,
@@ -620,7 +663,8 @@ function sortProps(list, sort){
 function stateFromQuery(q){
   const st = newState();
   if (['sale','rent','auction'].includes(q.get('deal'))) st.deal = q.get('deal');
-  for (const k of ['area','type','sub','pmin','pmax','smin','smax','year']) if (q.get(k)) st[k] = q.get(k);
+  for (const k of ['area','type','sub','pmin','pmax','smin','smax','year','code','energy','yr','feat','view']) if (q.get(k)) st[k] = q.get(k);
+  if (+q.get('parking')) st.parking = +q.get('parking');
   for (const k of NUMERIC_SELECTS) if (+q.get(k)) st[k] = +q.get(k);
   if (SORTS.includes(q.get('sort'))) st.sort = q.get('sort');
   if (parsePoly(q.get('poly'))){ st.poly = q.get('poly'); st.area = ''; }
@@ -630,7 +674,7 @@ const fmtEur = n => new Intl.NumberFormat('el-GR').format(+n) + '€';
 function describeSearch(st){
   const parts = [DEALS[st.deal] ? DEALS[st.deal].label : 'Πώληση'];
   if (st.type) parts.push(st.type);
-  if (st.sub) parts.push(st.sub);
+  if (st.sub) parts.push(csv(st.sub).join(', '));
   if (st.area) parts.push(st.area);
   if (st.poly) parts.push('Περιοχή σχεδίασης');
   if (st.pmin && st.pmax) parts.push(fmtEur(st.pmin) + ' – ' + fmtEur(st.pmax));
@@ -642,14 +686,42 @@ function describeSearch(st){
   if (st.beds) parts.push(st.beds + '+ υπνοδωμάτια');
   if (st.baths) parts.push(st.baths + '+ μπάνια');
   if (st.year) parts.push('από το ' + st.year);
+  if (st.code) parts.push('κωδικός ' + st.code);
+  if (st.parking) parts.push(st.parking + '+ θέσεις στάθμευσης');
+  if (st.energy) parts.push('ενεργειακή ' + csv(st.energy).join('/'));
+  if (st.yr) parts.push(csv(st.yr).map(id => (YEAR_RANGES.find(x => x[0] === id) || [])[1]).filter(Boolean).join(', '));
+  csv(st.feat).concat(csv(st.view)).forEach(k => FEAT_LABEL[k] && parts.push(FEAT_LABEL[k]));
   return parts.join(' · ');
 }
 function queryFromState(st){
   const q = new URLSearchParams({deal: st.deal || 'sale'});
-  for (const k of ['area','type','sub','pmin','pmax','smin','smax','beds','baths','year']) if (st[k]) q.set(k, st[k]);
+  for (const k of ['area','type','sub','pmin','pmax','smin','smax','beds','baths','year','code','parking','energy','yr','feat','view']) if (st[k]) q.set(k, st[k]);
   if (st.poly) q.set('poly', st.poly);
   if (st.sort !== 'new') q.set('sort', st.sort);
   return q.toString();
+}
+
+
+/* Τίτλος της σελίδας αποτελεσμάτων ανάλογα με το είδος της αναζήτησης (π.χ. «Πωλήσεις Κατοικιών - Αγορά Σπιτιού») */
+const SUB_GEN = {}; SUB_COLS.forEach(c => c.items.forEach(([k, l]) => SUB_GEN[k] = l));
+function resultsTitle(st){
+  const head = {sale:'Πωλήσεις', rent:'Ενοικιάσεις', auction:'Πλειστηριασμοί'}[st.deal] || 'Πωλήσεις';
+  const tail = {sale:' - Αγορά Σπιτιού', rent:' - Ενοικίαση Σπιτιού', auction:''}[st.deal] || '';
+  const subs = csv(st.sub);
+  let what = 'Ακινήτων', home = false;
+  if (subs.length === 1 && SUB_GEN[subs[0]]) what = SUB_GEN[subs[0]];
+  else if (st.type === 'Επαγγελματικά') what = 'Επαγγελματικών Χώρων';
+  else if (st.type === 'Γη') what = 'Οικοπέδων και Γης';
+  else if (st.type === 'Διαμερίσματα') what = 'Διαμερισμάτων';
+  else if (st.type === 'Μονοκατοικίες') what = 'Μονοκατοικιών';
+  else if (st.type === 'Μεζονέτες') what = 'Μεζονετών';
+  else if (st.type === 'Κατοικία'){ what = 'Κατοικιών'; home = true; }
+  let t = head + ' ' + what;
+  const area = st.area ? String(st.area).split(',')[0].trim() : '';
+  if (area) t += ', ' + area;
+  else if (st.poly) t += ' στην περιοχή που σχεδιάσατε';
+  else if (home) t += tail;
+  return t;
 }
 
 

@@ -138,7 +138,7 @@ if (!p){
   const ppsqm = p.sqm > 0 && p.deal !== 'rent' ? Math.round(p.price / p.sqm) : null;
   const ppsqmLabel = p.deal === 'auction' ? 'Τιμή εκκίνησης ανά τ.μ.' : (p.deal === 'rent' ? 'Μίσθωμα ανά τ.μ.' : 'Τιμή ανά τ.μ.');
   const spec = [
-    ['Κωδικός', p.id], ['Κατηγορία', DEALS[p.deal].label], ['Τύπος', typeLabel(p)], ['Περιοχή', p.area], ['Επιφάνεια', p.sqm + ' τ.μ.'], ppsqm ? [ppsqmLabel, eur(ppsqm) + '/τ.μ.' + (p.deal === 'rent' ? ' τον μήνα' : '')] : null,
+    ['Κωδικός', codeOf(p)], ['Κατηγορία', DEALS[p.deal].label], ['Τύπος', typeLabel(p)], ['Περιοχή', p.area], ['Επιφάνεια', p.sqm + ' τ.μ.'], ppsqm ? [ppsqmLabel, eur(ppsqm) + '/τ.μ.' + (p.deal === 'rent' ? ' τον μήνα' : '')] : null,
     p.beds ? ['Υπνοδωμάτια', p.beds] : null, p.baths ? ['Μπάνια', p.baths] : null,
     p.floor && p.floor !== '-' ? ['Όροφος', p.floor] : null, p.year ? ['Έτος κατασκευής', p.year] : null,
     p.deal !== 'auction' && p.energy && p.energy !== '-' ? ['Ενεργειακή κλάση', p.energy] : null
@@ -168,7 +168,7 @@ if (!p){
       </section>`;
   root.innerHTML = `<div class="prop">
     <div>
-      <div class="print-only print-head"><img src="logo.png" alt="Realteg Real Estate"><div><b>Realteg Real Estate</b><br>${allPhones().map(esc).join(' · ')} · info@realteg.com · www.realteg.com<br>Κωδικός ακινήτου: ${esc(p.id)}</div></div>
+      <div class="print-only print-head"><img src="logo.png" alt="Realteg Real Estate"><div><b>Realteg Real Estate</b><br>${allPhones().map(esc).join(' · ')} · info@realteg.com · www.realteg.com<br>Κωδικός ακινήτου: ${esc(codeOf(p))}</div></div>
       <div class="gallery"><div class="thumb main sl-always" id="mainImg" data-id="${esc(p.id)}">${thumb(p)}${slideBtns(p)}<span class="tag ${p.deal}">${DEALS[p.deal].label}</span></div>${thumbs}</div>
       <h1>${esc(p.title)}</h1>
       <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)}</div>
@@ -184,19 +184,19 @@ if (!p){
     </div>
     <aside class="side">
       <h3 style="margin:0">Ενδιαφέρεστε για αυτό το ακίνητο;</h3>
-      <form data-subject="Ενδιαφέρον για ακίνητο ${esc(p.id)}">
+      <form data-subject="Ενδιαφέρον για ακίνητο ${esc(codeOf(p))}">
         <input type="hidden" name="Σύνδεσμος αγγελίας" value="${esc(listingUrl)}">
-        <input type="hidden" name="Κωδικός ακινήτου" value="${esc(p.id)}">
+        <input type="hidden" name="Κωδικός ακινήτου" value="${esc(codeOf(p))}">
         <input type="hidden" name="Ακίνητο" value="${esc(p.title + ', ' + p.area + ' (' + DEALS[p.deal].label + ', ' + eur(p.price) + ')')}">
         <input type="text" name="name" placeholder="Ονοματεπώνυμο" required aria-label="Ονοματεπώνυμο">
         <input type="tel" name="phone" placeholder="Τηλέφωνο" required aria-label="Τηλέφωνο">
         <input type="email" name="email" placeholder="Email" aria-label="Email">
-        <textarea name="message" aria-label="Μήνυμα">Θα ήθελα περισσότερες πληροφορίες για το ακίνητο ${esc(p.id)} (${esc(p.title)}, ${esc(p.area)}).</textarea>
+        <textarea name="message" aria-label="Μήνυμα">Θα ήθελα περισσότερες πληροφορίες για το ακίνητο ${esc(codeOf(p))} (${esc(p.title)}, ${esc(p.area)}).</textarea>
         <button class="btn btn-primary" type="submit">Αποστολή</button>
         <p class="form-note"></p>
       </form>
       ${allPhones().map(n => `<a class="btn btn-ghost" href="${telHref(n)}">Κλήση: ${esc(n)}</a>`).join('')}
-      ${CONFIG.whatsapp ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Ενδιαφέρομαι για το ακίνητο ' + p.id + ': ' + listingUrl)}">WhatsApp</a>` : ''}
+      ${CONFIG.whatsapp ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Ενδιαφέρομαι για το ακίνητο ' + codeOf(p) + ': ' + listingUrl)}">WhatsApp</a>` : ''}
     </aside>
   </div>`;
   bindForms(root);
@@ -214,7 +214,7 @@ if (!p){
     ['mDp','mYr','mRate'].forEach(i => $('#' + i).addEventListener('input', upd)); upd();
     $('#mAsk').onclick = () => {
       const s = upd(), ta = document.querySelector('.side textarea[name="message"]');
-      if (ta) ta.value = `Θα ήθελα προσφορά χρηματοδότησης για το ακίνητο ${p.id} (${p.title}, ${p.area}). Προκαταβολή ${s.dp}%, δάνειο περίπου ${f(s.loan)}, διάρκεια ${s.yr} έτη, επιτόκιο ${s.rate}% (δόση περίπου ${f(s.pay)}/μήνα).`;
+      if (ta) ta.value = `Θα ήθελα προσφορά χρηματοδότησης για το ακίνητο ${codeOf(p)} (${p.title}, ${p.area}). Προκαταβολή ${s.dp}%, δάνειο περίπου ${f(s.loan)}, διάρκεια ${s.yr} έτη, επιτόκιο ${s.rate}% (δόση περίπου ${f(s.pay)}/μήνα).`;
       const side = document.querySelector('.side'); side.scrollIntoView({behavior:'smooth', block:'center'}); if (ta) setTimeout(() => ta.focus(), 400);
     };
   }

@@ -27,27 +27,30 @@
 <div class="split" id="split" data-mobile="list">
   <section class="list-pane" id="listPane" aria-label="Αποτελέσματα αναζήτησης">
     <div class="list-head">
-      <div class="list-head-row">
-        <div class="lh-title"><h1 id="listTitle">Ακίνητα προς πώληση</h1><span id="count" aria-live="polite"></span><button type="button" class="sub-chip" id="subChip" hidden></button></div>
-        <span class="right">
-          <div class="sort-wrap">
-            <button type="button" class="btn btn-ghost btn-sm" id="sortBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sortPop">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
-              Ταξινόμηση <span class="dot" id="sortDot" hidden></span>
-            </button>
-            <div class="sort-pop" id="sortPop" role="radiogroup" aria-label="Ταξινόμηση" hidden>
-              <label class="rad"><input type="radio" name="sort" value="pa"><span>Τιμή (χαμηλή προς υψηλή)</span></label>
-              <label class="rad"><input type="radio" name="sort" value="pd"><span>Τιμή (υψηλή προς χαμηλή)</span></label>
-              <label class="rad"><input type="radio" name="sort" value="sa"><span>Μέγεθος (χαμηλό προς υψηλό)</span></label>
-              <label class="rad"><input type="radio" name="sort" value="sd"><span>Μέγεθος (υψηλό προς χαμηλό)</span></label>
-              <label class="rad" id="radAuction" hidden><input type="radio" name="sort" value="ad"><span>Ημερομηνία πλειστηριασμού</span></label>
-              <button type="button" class="linkbtn" id="sortClear">Καθαρισμός ταξινόμησης</button>
-            </div>
-          </div>
-          <button class="btn btn-ghost btn-sm" id="saveSearch" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg> Αποθήκευση αναζήτησης</button>
-          <button class="btn btn-ghost btn-sm" id="favOnly" aria-pressed="false">♥ Αγαπημένα (<span id="favCount">0</span>)</button>
-        </span>
+      <p class="crumbs-s" aria-label="Διαδρομή"><a href="index.html">Αρχική</a><span aria-hidden="true"> › </span><span id="crumbCur">Αναζήτηση ακινήτων</span></p>
+      <h1 id="listTitle">Πωλήσεις Ακινήτων</h1>
+      <div class="lh-count"><span id="count" aria-live="polite"></span><button type="button" class="sub-chip" id="subChip" hidden></button></div>
+    </div>
+    <div class="list-bar" id="listBar">
+      <div class="sort-wrap">
+        <button type="button" class="btn btn-ghost btn-sm" id="sortBtn" aria-haspopup="true" aria-expanded="false" aria-controls="sortPop">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg>
+          Ταξινόμηση <span class="dot" id="sortDot" hidden></span>
+        </button>
+        <div class="sort-pop" id="sortPop" role="radiogroup" aria-label="Ταξινόμηση" hidden>
+          <label class="rad"><input type="radio" name="sort" value="new"><span>Προκαθορισμένο</span></label>
+          <label class="rad"><input type="radio" name="sort" value="nw"><span>Μόλις προστέθηκε</span></label>
+          <label class="rad"><input type="radio" name="sort" value="pa"><span>Τιμή (χαμηλή προς υψηλή)</span></label>
+          <label class="rad"><input type="radio" name="sort" value="pd"><span>Τιμή (υψηλή προς χαμηλή)</span></label>
+          <label class="rad" id="radPpm1"><input type="radio" name="sort" value="ma"><span>Τιμή ανά τ.μ. (χαμηλή προς υψηλή)</span></label>
+          <label class="rad" id="radPpm2"><input type="radio" name="sort" value="md"><span>Τιμή ανά τ.μ. (υψηλή προς χαμηλή)</span></label>
+          <label class="rad"><input type="radio" name="sort" value="sa"><span>Μέγεθος (χαμηλό προς υψηλό)</span></label>
+          <label class="rad"><input type="radio" name="sort" value="sd"><span>Μέγεθος (υψηλό προς χαμηλό)</span></label>
+          <label class="rad" id="radAuction" hidden><input type="radio" name="sort" value="ad"><span>Ημερομηνία πλειστηριασμού</span></label>
+        </div>
       </div>
+      <button class="btn btn-ghost btn-sm" id="saveSearch" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg> Αποθήκευση<span class="hide-s">&nbsp;αναζήτησης</span></button>
+      <button class="btn btn-ghost btn-sm" id="favOnly" aria-pressed="false">♥ Αγαπημένα (<span id="favCount">0</span>)</button>
     </div>
     <div class="notice" id="auctionNote" hidden>Η τιμή που βλέπετε είναι η <b>τιμή εκκίνησης</b>. Ελέγχουμε φάκελο, τίτλους και βάρη πριν τη συμμετοχή σας. <a href="index.html#epikoinonia" style="color:var(--blue);font-weight:600">Επικοινωνία</a></div>
     <div class="grid2 rows" id="grid"></div>
@@ -73,6 +76,8 @@
 <script src="maps.js"></script>
 <script>
 injectChrome();
+/* στη σελίδα χάρτη: χωρίς το κύριο μενού, μόνο το κουμπί καταχώρησης */
+{ const cta = $('.list-cta'); if (cta) cta.innerHTML = '<span class="cta-l">Καταχωρείστε το δικό σας ακίνητο εδώ</span><span class="cta-s">Καταχώρηση ακινήτου</span>'; }
 $('#searchMount').innerHTML = searchFormHTML({compact:true});
 
 /* ---------- γρήγορα φίλτρα (Τιμή, Μέγεθος, Υπνοδωμάτια) + εναλλαγή προβολής ---------- */
@@ -149,7 +154,7 @@ function renderList(){
   const all = baseList(), list = visibleList();
   requestAnimationFrame(fitCards);
   const n = list.length, word = n === 1 ? 'ακίνητο' : 'ακίνητα';
-  $('#count').textContent = moveBox.checked && map && all.length !== n ? `${n} από ${all.length} ακίνητα στην περιοχή του χάρτη` : (n === 1 ? '1 ακίνητο βρέθηκε' : `${n} ακίνητα βρέθηκαν`);
+  $('#count').textContent = moveBox.checked && map && all.length !== n ? `${n} από ${all.length} αποτελέσματα στην περιοχή του χάρτη` : (n === 1 ? '1 Αποτέλεσμα' : `${n} Αποτελέσματα`);
   $('#favCount').textContent = favs.size;
   $('#favOnly').setAttribute('aria-pressed', st.favOnly);
   if (n){
@@ -188,13 +193,15 @@ function rememberSearch(){      // τελευταίες αναζητήσεις (
 function refresh(){
   syncSearchUI(st);
   if (typeof syncQuick === 'function') syncQuick();
-  document.title = `${DEALS[st.deal].label}: ακίνητα | Realteg Real Estate`;
-  $('#listTitle').textContent = {sale:'Ακίνητα προς πώληση', auction:'Ακίνητα σε πλειστηριασμό', rent:'Ακίνητα προς ενοικίαση'}[st.deal];
+  const rt = resultsTitle(st);
+  document.title = `${rt} | Realteg Real Estate`;
+  $('#listTitle').textContent = rt; $('#crumbCur').textContent = rt;
   const chip = $('#subChip');
-  if (st.sub){ chip.hidden = false; chip.textContent = st.sub + ' ✕'; chip.setAttribute('aria-label', 'Αφαίρεση φίλτρου ' + st.sub); } else chip.hidden = true;
+  if (st.sub){ chip.hidden = false; chip.textContent = csv(st.sub).join(', ') + ' ✕'; chip.setAttribute('aria-label', 'Αφαίρεση φίλτρου ' + csv(st.sub).join(', ')); } else chip.hidden = true;
   writeUrl();
   $('#auctionNote').hidden = st.deal !== 'auction';
   if (st.sort === 'ad' && st.deal !== 'auction') st.sort = 'new';
+  if ((st.sort === 'ma' || st.sort === 'md') && st.deal === 'rent') st.sort = 'new';
   syncSort();
   fitCards();
   $$('#nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === `anazitisi.html?deal=${st.deal}`));
@@ -233,7 +240,7 @@ function syncQuick(){
   });
   const bw = $('.qwrap[data-q="beds"]'), b = +st.beds || 0;
   bw.querySelector('.qbtn span').textContent = b ? `${b}+ υπνοδωμάτια` : 'Υπνοδωμάτια'; bw.querySelector('.qbtn').classList.toggle('on', !!b);
-  $('#qClear').hidden = !ADVANCED.some(k => st[k]);
+  $('#qClear').hidden = !filterCount(st);
 }
 function applyField(sel, v){ const el = $(sel); el.value = v == null ? '' : v; el.dispatchEvent(new Event('input', {bubbles:true})); }
 function closeQuick(){ document.body.classList.remove('q-open'); $$('.qpop').forEach(p => p.hidden = true); $$('.qbtn').forEach(b => b.setAttribute('aria-expanded', 'false')); }
@@ -276,6 +283,75 @@ document.addEventListener('click', e => { if (!e.target.closest('.qwrap')) close
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeQuick(); });
 $('#qClear').onclick = () => { $('#clearMore').click(); closeQuick(); };
 $('#moreBtn').addEventListener('click', closeQuick);
+
+/* ----- παράθυρο «Φίλτρα» (τύπος, μπάνια, πάρκινγκ, ενεργειακή, έτος, παροχές, χαρακτηριστικά, θέα, κωδικός) ----- */
+let fm = null, dr = null;
+const fmPool = () => PROPERTIES.filter(p => matchesProp(p, {...newState(), deal:st.deal, type:st.type}));
+function fmDraft(){
+  return {...st, favOnly:false, sub:[...dr.sub].join('|'), code:dr.code.trim(), baths:dr.baths, parking:dr.parking,
+    energy:[...dr.energy].join('|'), yr:[...dr.yr].join('|'), feat:[...dr.feat].join('|'), view:[...dr.view].join('|')};
+}
+function fmPaint(){
+  const on = (g, v) => g === 'baths' || g === 'parking' ? dr[g] === +v : dr[g].has(v);
+  $$('.fchip', fm).forEach(c => c.setAttribute('aria-pressed', on(c.dataset.g, c.dataset.v)));
+  const n = PROPERTIES.filter(p => matchesProp(p, fmDraft())).length;
+  $('#fmApply').textContent = `Δες (${n} ${n === 1 ? 'αποτέλεσμα' : 'αποτελέσματα'})`;
+}
+function fmBuild(){
+  const pool = fmPool();
+  const chip = (g, v, l) => `<button type="button" class="fchip" data-g="${g}" data-v="${esc(v)}" aria-pressed="false">${esc(l)}</button>`;
+  const sec = (t, inner) => inner ? `<section class="fm-sec"><h3>${t}</h3><div class="fchips">${inner}</div></section>` : '';
+  let h = `<section class="fm-sec"><h3>Αναζήτηση με κωδικό ακινήτου</h3><input type="text" id="fmCode" placeholder="π.χ. ${esc(codeOf(pool[0] || {id:'4220'}))}" autocomplete="off" maxlength="40" value="${esc(dr.code)}"></section>`;
+  const subs = [];
+  SUB_COLS.forEach(c => c.items.forEach(([k]) => { if ((!st.type || SUB_PARENT[k] === st.type || (GROUPS[st.type] || []).includes(SUB_PARENT[k])) && pool.some(p => subOf(p) === k)) subs.push(k); }));
+  if (subs.length > 1) h += sec('Τύπος ακινήτου', subs.map(k => chip('sub', k, k)).join(''));
+  if (pool.some(p => p.baths > 0)) h += sec('Μπάνια', [1,2,3].map(n => chip('baths', n, n + '+')).join(''));
+  if (pool.some(p => p.parking > 0)) h += sec('Πάρκινγκ', [1,2,3].map(n => chip('parking', n, n === 3 ? '3+' : String(n) + '+')).join(''));
+  const en = ENERGY_ORDER.filter(k => pool.some(p => energyKey(p.energy) === k));
+  h += sec('Ενεργειακή κλάση', en.map(k => chip('energy', k, k)).join(''));
+  const yr = YEAR_RANGES.filter(r => pool.some(p => p.year >= r[2] && p.year <= r[3]));
+  h += sec('Έτος κατασκευής', yr.map(r => chip('yr', r[0], r[1])).join(''));
+  FEAT_GROUPS.forEach(g => { h += sec(g.title, g.items.filter(([k]) => pool.some(p => (p.feat || []).includes(k))).map(([k, l]) => chip(g.id, k, l)).join('')); });
+  $('#fmBody').innerHTML = h;
+}
+function openFilters(){
+  if (!fm){
+    fm = document.createElement('div'); fm.className = 'fm-back'; fm.hidden = true;
+    fm.innerHTML = `<div class="fm" role="dialog" aria-modal="true" aria-labelledby="fmTitle">
+      <div class="fm-head"><h2 id="fmTitle">Φίλτρα</h2><button type="button" class="fm-x" id="fmX" aria-label="Κλείσιμο">✕</button></div>
+      <div class="fm-body" id="fmBody"></div>
+      <div class="fm-foot"><button type="button" class="linkbtn" id="fmClear">Καθαρισμός</button><button type="button" class="btn btn-primary" id="fmApply">Δες</button></div></div>`;
+    document.body.appendChild(fm);
+    fm.addEventListener('mousedown', e => { if (e.target === fm) closeFilters(); });
+    $('#fmX').onclick = closeFilters;
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !fm.hidden) closeFilters(); });
+    fm.addEventListener('click', e => {
+      const c = e.target.closest('.fchip'); if (!c) return;
+      const g = c.dataset.g, v = c.dataset.v;
+      if (g === 'baths' || g === 'parking') dr[g] = dr[g] === +v ? 0 : +v;
+      else dr[g].has(v) ? dr[g].delete(v) : dr[g].add(v);
+      fmPaint();
+    });
+    fm.addEventListener('input', e => { if (e.target.id === 'fmCode'){ dr.code = e.target.value; fmPaint(); } });
+    $('#fmClear').onclick = () => { dr = fmDraftFrom({}); fmBuild(); fmPaint(); };
+    $('#fmApply').onclick = () => {
+      $('#sBaths').value = String(dr.baths); readForm(st);
+      st.sub = [...dr.sub].join('|'); st.code = dr.code.trim(); st.parking = dr.parking;
+      st.energy = [...dr.energy].join('|'); st.yr = [...dr.yr].join('|'); st.feat = [...dr.feat].join('|'); st.view = [...dr.view].join('|');
+      closeFilters(); refresh();
+    };
+  }
+  closeQuick();
+  dr = fmDraftFrom(st); fmBuild(); fmPaint();
+  fm.hidden = false; document.body.classList.add('fm-open'); $('#moreBtn').setAttribute('aria-expanded', 'true');
+  setTimeout(() => $('#fmX').focus(), 30);
+}
+function fmDraftFrom(o){
+  return {sub:new Set(csv(o.sub)), code:o.code || '', baths:+o.baths || 0, parking:+o.parking || 0, energy:new Set(csv(o.energy)), yr:new Set(csv(o.yr)), feat:new Set(csv(o.feat)), view:new Set(csv(o.view))};
+}
+function closeFilters(){ if (!fm) return; fm.hidden = true; document.body.classList.remove('fm-open'); $('#moreBtn').setAttribute('aria-expanded', 'false'); $('#moreBtn').focus(); }
+$('#moreBtn').onclick = openFilters;
+$('#moreBtn').setAttribute('aria-haspopup', 'dialog'); $('#moreBtn').removeAttribute('aria-controls');
 
 /* ----- εναλλαγή προβολής: λίστα + χάρτης / μόνο χάρτης ----- */
 function setView(mapOnly){
@@ -421,13 +497,13 @@ const sortBtn = $('#sortBtn'), sortPop = $('#sortPop');
 function syncSort(){
   $$('#sortPop input[name="sort"]').forEach(r => r.checked = r.value === st.sort);
   $('#radAuction').hidden = st.deal !== 'auction';
+  $('#radPpm1').hidden = $('#radPpm2').hidden = st.deal === 'rent';
   $('#sortDot').hidden = st.sort === 'new';
 }
 const closeSort = () => { sortPop.hidden = true; sortBtn.setAttribute('aria-expanded', 'false'); };
 sortBtn.onclick = e => { e.stopPropagation(); const open = sortPop.hidden; sortPop.hidden = !open; sortBtn.setAttribute('aria-expanded', open); };
 sortPop.addEventListener('click', e => e.stopPropagation());
 sortPop.addEventListener('change', e => { st.sort = e.target.value; syncSort(); writeUrl(); renderList(); closeSort(); });
-$('#sortClear').onclick = () => { st.sort = 'new'; syncSort(); writeUrl(); renderList(); closeSort(); };
 document.addEventListener('click', closeSort);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSort(); });
 $('#favOnly').onclick = () => { st.favOnly = !st.favOnly; refresh(); };
