@@ -318,6 +318,28 @@ function convert(p, det, pt) {
 module.exports = async (req, res) => {
   const debug = req.query && req.query.debug;
   const report = {};
+  if (debug === 'chars' && TOKEN) {
+    /* συγκεντρώνει τα χαρακτηριστικά (τίτλος → τύποι) από τα πρώτα ακίνητα, ώστε να δούμε όλες τις ονομασίες του iList */
+    try {
+      const out = { checked: 0, characteristics: {}, detected: {} };
+      for (const pg of [1, 2]) {
+        const j = await call('/properties/search', { method: 'POST', body: {}, query: { page: pg } });
+        const rows = Array.isArray(j) ? j : (j.data || []);
+        const dets = await Promise.all(rows.slice(0, 20).map(r => call(DETAIL_PATH(r.id)).then(d => [r, d]).catch(() => null)));
+        for (const x of dets) {
+          if (!x) continue;
+          const [r, d] = x; out.checked++;
+          (d.characteristics || []).forEach(c => {
+            const set = out.characteristics[c.title] = out.characteristics[c.title] || {};
+            (c.types && c.types.length ? c.types : ['(χωρίς τύπο)']).forEach(t => { set[t] = (set[t] || 0) + 1; });
+          });
+          detectFeat(r, d, [greekAd(d)]).forEach(k => { out.detected[k] = (out.detected[k] || 0) + 1; });
+        }
+      }
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      return res.status(200).send(JSON.stringify(out, null, 2));
+    } catch (e) { res.setHeader('Content-Type', 'application/json; charset=utf-8'); return res.status(200).send(JSON.stringify({ error: e.message })); }
+  }
   if (debug === 'fields' && TOKEN) {
     /* δείχνει ποια πεδία στέλνει το iList (μόνο ονόματα, και τιμές για πεδία που μοιάζουν με κωδικό). Δεν δείχνει προσωπικά στοιχεία. */
     try {
