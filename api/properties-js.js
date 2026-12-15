@@ -181,7 +181,7 @@ const TYPE_BY_SUB = [
   [/μονοκατοικια|detached|villa|βιλα|μπανγκαλοου|bungalow|αγροικια|farm|ημιαυτονομη|semi/, 'Μονοκατοικίες']
 ];
 const SUB_NAME = [
-  [/^διαμερισμα|apartment|studio|γκαρσονιερα|loft/, 'Διαμέρισμα'], [/πολυκατοικια|κτιριο|residential building/, 'Πολυκατοικία'], [/συγκροτημα|complex/, 'Συγκρότημα'],
+  [/^διαμερισμα|apartment|studio|γκαρσονιερα|loft/, 'Διαμέρισμα'], [/πολυκατοικια|κτιριο|residential building/, 'Κτίριο'], [/συγκροτημα|complex/, 'Συγκρότημα'],
   [/μεζονετα|maisonette|duplex/, 'Μεζονέτα'], [/βιλα|villa/, 'Βίλα'], [/μονοκατοικια|detached|bungalow|αγροικια|farm|ημιαυτονομη|semi/, 'Μονοκατοικία'],
   [/ξενοδοχειο|hotel/, 'Ξενοδοχείο'], [/βιομηχαν|βιοτεχν|industrial/, 'Βιομηχανικός χώρος'], [/γραφειο|^office/, 'Γραφείο'], [/καταστημα|shop/, 'Κατάστημα'],
   [/parking|πάρκινγκ|παρκινγκ|θεση στασης/, 'Πάρκινγκ'], [/αγροτεμαχιο|parcel|land field/, 'Αγροτεμάχιο'], [/οικοπεδο|land plot|land area|γη/, 'Οικόπεδο']
@@ -195,7 +195,6 @@ function mapType(p) {
   return 'Λοιπά';
 }
 function mapSub(p, type) {
-  if (type === 'Λοιπά') return undefined;
   const s = norm(p.subCategory);
   for (const [re, n] of SUB_NAME) if (re.test(s)) return n;
   return undefined;
@@ -294,7 +293,7 @@ function convert(p, det, pt) {
   const o = {
     id: String(p.id), deal, type, sub: mapSub(p, type),
     area: placeOf(p).area, subArea: placeOf(p).subArea,
-    title: [mapSub(p, type) || type.replace(/ίδες$|ές$|ά$/, ''), deal === 'rent' ? 'προς ενοικίαση' : deal === 'auction' ? 'προς πλειστηριασμό' : 'προς πώληση'].join(' ') + (p.subArea || p.area ? ', ' + (p.subArea || p.area) : ''),
+    title: [mapSub(p, type) || (type === 'Λοιπά' ? 'Ακίνητο' : type.replace(/ίδες$|ές$|ά$/, '')), deal === 'rent' ? 'προς ενοικίαση' : deal === 'auction' ? 'προς πλειστηριασμό' : 'προς πώληση'].join(' ') + (p.subArea || p.area ? ', ' + (p.subArea || p.area) : ''),
     price: p.shouldHidePrice ? 0 : num(p.price),
     sqm: num(p.sqrMeters), beds: p.rooms || 0, baths: p.bathrooms || 0,
     floor: floorEl(p.levels) || '-', year: d.buildingYear || null, energy: ENERGY_EL[d.energyClassId] || d.energyClass || '-',
