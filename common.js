@@ -15,7 +15,7 @@ const TYPES = [
   {key:'Γη',            one:'Οικόπεδο / γη'},
   {key:'Λοιπά',         one:'Άλλο ακίνητο'}
 ];
-const typeLabel = p => (TYPES.find(t => t.key === p.type) || {one:p.type}).one;
+const typeLabel = p => p.type === 'Λοιπά' && p.sub ? p.sub : (TYPES.find(t => t.key === p.type) || {one:p.type}).one;
 /* κωδικός ακινήτου όπως τον έχει το iList CRM (αν δεν υπάρχει, το id) */
 const codeOf = p => String(p.code || p.id || '');
 const propUrl = p => 'akinito.html?id=' + encodeURIComponent(p.id);
@@ -48,7 +48,7 @@ function thumb(p, i = 0){
 /* Υποκατηγορίες για το μενού. key = ό,τι γράφετε στο πεδίο sub του data.js, label = πώς φαίνεται στο μενού, parent = τύπος αναζήτησης */
 const SUB_COLS = [
   {title:'Κατοικιών', parent:'Κατοικία', icon:'M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6', items:[
-    ['Διαμέρισμα','Διαμερισμάτων'],['Πολυκατοικία','Πολυκατοικιών'],['Συγκρότημα','Συγκροτημάτων'],['Μονοκατοικία','Μονοκατοικιών'],['Όροφος','Ορόφων'],
+    ['Διαμέρισμα','Διαμερισμάτων'],['Κτίριο','Κτιρίων'],['Συγκρότημα','Συγκροτημάτων'],['Μονοκατοικία','Μονοκατοικιών'],['Όροφος','Ορόφων'],
     ['Μεζονέτα','Μεζονετών'],['Μεικτής χρήσης (κατοικία)','Μεικτής χρήσης'],['Βίλα','Βιλών']]},
   {title:'Επαγγελματικών Χώρων', parent:'Επαγγελματικά', icon:'M5 21V4h9v17M14 9h5v12M9 8h1M9 12h1M9 16h1M3 21h18', items:[
     ['Ξενοδοχείο','Ξενοδοχείων'],['Βιομηχανικός χώρος','Βιομηχανικών Χώρων'],['Μεικτής χρήσης (επαγγελματικό)','Μεικτής χρήσης'],['Γραφείο','Γραφείων'],['Πάρκινγκ','Πάρκινγκ'],['Κατάστημα','Καταστημάτων']]},
@@ -641,7 +641,7 @@ function yearMatch(p, ids){
 function matchesProp(p, st, ignoreDeal){
   return (ignoreDeal || !st.deal || p.deal === st.deal) &&
     (!st.area || areaMatch(p, st.area)) &&
-    (!st.type || p.type === st.type || (GROUPS[st.type] || []).includes(p.type)) &&
+    (!st.type || p.type === st.type || (GROUPS[st.type] || []).includes(p.type) || (st.sub && csv(st.sub).includes(subOf(p)) && SUB_PARENT[subOf(p)] === st.type)) &&
     (!st.sub || csv(st.sub).includes(subOf(p))) &&
     (!st.code || codeMatch(p, st.code)) &&
     (!st.parking || (p.parking || 0) >= +st.parking) &&
