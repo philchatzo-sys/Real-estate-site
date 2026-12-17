@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Εισαγωγή στο iList | Realteg</title>
+<style>
+body{font:16px/1.5 Inter,system-ui,sans-serif;background:#f4f7fa;margin:0;color:#1b2733}
+main{max-width:520px;margin:40px auto;padding:0 16px}
+.card{background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 12px #0001}
+h1{font-size:22px;margin:0 0 6px}p.s{color:#5b6b7a;margin:0 0 18px;font-size:14px}
+label{display:block;font-weight:600;margin:14px 0 4px;font-size:14px}
+input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #c9d3dc;border-radius:8px;font:inherit}
+button{margin-top:20px;width:100%;padding:12px;border:0;border-radius:8px;background:#0077c8;color:#fff;font:600 16px inherit;cursor:pointer}
+button:disabled{opacity:.6}#out{margin-top:16px;padding:12px;border-radius:8px;display:none;white-space:pre-wrap;font-size:14px}
+.ok{background:#e6f6ec;color:#146c2e}.err{background:#fdecea;color:#a12622}
+</style></head><body><main><div class="card">
+<h1>Εισαγωγή ακινήτων στο iList</h1>
+<p class="s">Ανεβάστε το έτοιμο αρχείο <b>ilist-import-….xlsx</b> (μέγιστο 4 MB). Η εισαγωγή τρέχει στο παρασκήνιο· η αναφορά έρχεται στο email.</p>
+<form id="f">
+<label for="pw">Κωδικός</label><input id="pw" type="password" autocomplete="current-password" required>
+<label for="fl">Αρχείο Excel (.xlsx)</label><input id="fl" type="file" accept=".xlsx" required>
+<label for="em">Email για αναφορά (προαιρετικό)</label><input id="em" type="email" value="info@realteg.com">
+<button id="b">Αποστολή στο iList</button></form>
+<div id="out"></div></div></main>
+<script>
+var f=document.getElementById('f'),out=document.getElementById('out'),b=document.getElementById('b');
+try{document.getElementById('pw').value=sessionStorage.getItem('imppw')||''}catch(e){}
+f.onsubmit=async function(e){e.preventDefault();var file=document.getElementById('fl').files[0];if(!file)return;
+ if(file.size>4*1024*1024){show('Το αρχείο ξεπερνά τα 4 MB.',0);return}
+ b.disabled=true;b.textContent='Αποστολή…';
+ try{var pw=document.getElementById('pw').value;try{sessionStorage.setItem('imppw',pw)}catch(e){}
+  var r=await fetch('/api/import-ilist',{method:'POST',headers:{'x-admin-password':pw,'x-filename':encodeURIComponent(file.name),'x-email':document.getElementById('em').value,'content-type':'application/octet-stream'},body:file});
+  var j=await r.json().catch(function(){return{}});
+  if(r.ok)show('Στάλθηκε στο iList ('+file.name+').\nΗ εισαγωγή ξεκίνησε· περιμένετε την αναφορά.\n\n'+JSON.stringify(j.detail,null,1),1);
+  else show((j.error||'Σφάλμα '+r.status)+(j.detail?'\n'+JSON.stringify(j.detail,null,1):''),0);
+ }catch(x){show('Σφάλμα δικτύου: '+x.message,0)}
+ b.disabled=false;b.textContent='Αποστολή στο iList'};
+function show(t,ok){out.style.display='block';out.className=ok?'ok':'err';out.textContent=t}
+</script></body></html>
