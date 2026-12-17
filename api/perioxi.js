@@ -73,7 +73,7 @@ module.exports = async (req, res) => {
     const { m, slugs } = areaIndex(list);
 
     if (q.sitemap) {
-      const urls = [['/', 'daily'], ['/anazitisi.html?deal=sale', 'daily'], ['/anazitisi.html?deal=auction', 'daily'], ['/anazitisi.html?deal=rent', 'daily'], ['/katachorisi-akinitou.html', 'monthly'], ['/ektimisi-akinitou.html', 'monthly'], ['/politiki-aporritou.html', 'yearly']]
+      const urls = [['/', 'daily'], ['/anazitisi.html?deal=sale', 'daily'], ['/anazitisi.html?deal=auction', 'daily'], ['/anazitisi.html?deal=rent', 'daily'], ['/katachorisi-akinitou.html', 'monthly'], ['/ektimisi-akinitou.html', 'monthly'], ['/zitisi-akinitou.html', 'monthly'], ['/politiki-aporritou.html', 'yearly']]
         .map(([u, f]) => `<url><loc>${SITE}${esc(u)}</loc><changefreq>${f}</changefreq></url>`);
       slugs.forEach((s) => urls.push(`<url><loc>${SITE}/perioxi/${s}</loc><changefreq>daily</changefreq></url>`));
       list.forEach(p => urls.push(`<url><loc>${SITE}/akinito.html?id=${encodeURIComponent(p.id)}</loc>${/^\d{4}-\d\d-\d\d$/.test(p.date || '') ? `<lastmod>${p.date}</lastmod>` : ''}<changefreq>weekly</changefreq></url>`));
