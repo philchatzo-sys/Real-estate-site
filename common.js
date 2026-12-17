@@ -151,6 +151,7 @@ function injectChrome(){
           <li><a href="${pre}#grafeio">Το γραφείο</a></li>
           <li><a href="katachorisi-akinitou.html" class="hl">Καταχώρηση ακινήτου</a></li>
           <li><a href="ektimisi-akinitou.html">Δωρεάν εκτίμηση ακινήτου</a></li>
+          <li><a href="zitisi-akinitou.html">Καταχώρηση ζήτησης</a></li>
         </ul>
       </nav>
       <div class="f-contact">
@@ -174,7 +175,7 @@ function bindForms(root){
   $$('form[data-subject]', root).forEach(f => {
     f.onsubmit = async e => {
       e.preventDefault();
-      const data = Object.fromEntries(new FormData(f).entries());
+      const data = {}; new FormData(f).forEach((v, k) => { data[k] = k in data ? data[k] + ', ' + v : v; });   /* τα πολλαπλά checkbox ενώνονται με κόμμα */
       const note = $('.form-note', f);
       const subject = f.dataset.subject;
       const w3 = CONFIG.web3formsKey, endpoint = w3 ? 'https://api.web3forms.com/submit' : CONFIG.formEndpoint;

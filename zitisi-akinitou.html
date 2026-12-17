@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Καταχώρηση ζήτησης ακινήτου | Realteg Real Estate</title>
+<meta name="description" content="Δεν βρίσκετε το ακίνητο που ψάχνετε; Πείτε μας τι χρειάζεστε και το Realteg Real Estate θα σας ενημερώσει μόλις βρεθεί ακίνητο που ταιριάζει.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#0077c8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap&subset=greek" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="list">
+
+<header id="siteHeader"></header>
+
+<main>
+  <div class="wrap lst">
+    <h1>Καταχώρηση ζήτησης</h1>
+    <p class="lst-lead">Δεν βρήκατε το ακίνητο που ψάχνετε; Πείτε μας τι χρειάζεστε. Θα το ψάξουμε για εσάς και θα επικοινωνήσουμε μαζί σας μόλις βρεθεί ακίνητο που ταιριάζει.</p>
+
+    <form class="lst-form" data-subject="Νέα ζήτηση ακινήτου από την ιστοσελίδα" id="lstForm">
+      <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
+
+      <section class="lst-card">
+        <h2>Τι ψάχνετε</h2>
+        <div class="lst-deal" role="radiogroup" aria-label="Τι ψάχνετε">
+          <label><input type="radio" name="deal" value="Αγορά" checked><span>Αγορά</span></label>
+          <label><input type="radio" name="deal" value="Ενοικίαση"><span>Ενοικίαση</span></label>
+        </div>
+        <div class="lst-grid">
+          <div class="full"><span class="f" id="lTypesLbl">Τύπος ακινήτου * <small>(μπορείτε να διαλέξετε περισσότερους)</small></span>
+            <div class="zt-chips" role="group" aria-labelledby="lTypesLbl">
+              <label><input type="checkbox" name="types" value="Διαμέρισμα"><span>Διαμέρισμα</span></label>
+              <label><input type="checkbox" name="types" value="Μονοκατοικία"><span>Μονοκατοικία</span></label>
+              <label><input type="checkbox" name="types" value="Μεζονέτα"><span>Μεζονέτα</span></label>
+              <label><input type="checkbox" name="types" value="Επαγγελματικός χώρος"><span>Επαγγελματικός χώρος</span></label>
+              <label><input type="checkbox" name="types" value="Οικόπεδο / γη"><span>Οικόπεδο / γη</span></label>
+              <label><input type="checkbox" name="types" value="Άλλο"><span>Άλλο</span></label>
+            </div></div>
+          <div class="full"><label class="f" for="lArea">Περιοχές * <small>(χωρίστε με κόμμα)</small></label>
+            <input id="lArea" name="areas" type="text" required autocomplete="off" placeholder="π.χ. Γλυφάδα, Βούλα, Βάρη"></div>
+          <div><label class="f" for="zPmin">Προϋπολογισμός από (€)</label>
+            <input id="zPmin" name="budget_min" type="number" min="0" step="1000" inputmode="numeric" placeholder="π.χ. 150000"></div>
+          <div><label class="f" for="zPmax">Προϋπολογισμός έως (€) *</label>
+            <input id="zPmax" name="budget_max" type="number" min="0" step="1000" inputmode="numeric" required placeholder="π.χ. 250000"></div>
+          <div><label class="f" for="zSmin">Μέγεθος από (τ.μ.)</label>
+            <input id="zSmin" name="sqm_min" type="number" min="0" step="1" inputmode="numeric" placeholder="π.χ. 60"></div>
+          <div><label class="f" for="zSmax">Μέγεθος έως (τ.μ.)</label>
+            <input id="zSmax" name="sqm_max" type="number" min="0" step="1" inputmode="numeric" placeholder="π.χ. 120"></div>
+          <div><label class="f" for="zBeds">Υπνοδωμάτια (τουλάχιστον)</label>
+            <select id="zBeds" name="bedrooms_min"><option value="">Αδιάφορο</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5+</option></select></div>
+          <div><label class="f" for="zBaths">Μπάνια (τουλάχιστον)</label>
+            <select id="zBaths" name="baths_min"><option value="">Αδιάφορο</option><option>1</option><option>2</option><option>3+</option></select></div>
+          <div><label class="f" for="zFin">Τρόπος αγοράς</label>
+            <select id="zFin" name="financing"><option value="">—</option><option>Με ίδια κεφάλαια</option><option>Με στεγαστικό δάνειο</option><option>Δεν έχω αποφασίσει</option></select></div>
+          <div><label class="f" for="zWhen">Πότε σας ενδιαφέρει</label>
+            <select id="zWhen" name="timeframe"><option value="">—</option><option>Άμεσα</option><option>Σε 1–3 μήνες</option><option>Σε 3–6 μήνες</option><option>Χωρίς βιασύνη</option></select></div>
+          <div class="full"><label class="f" for="zMsg">Επιπλέον επιθυμίες</label>
+            <textarea id="zMsg" name="message" placeholder="Όροφος, θέα, πάρκινγκ, ασανσέρ, κατάσταση, κοντά σε σχολεία ή συγκοινωνίες, κάτι άλλο που θέλετε να ξέρουμε…"></textarea></div>
+        </div>
+      </section>
+
+      <section class="lst-card">
+        <h2>Τα στοιχεία σας</h2>
+        <div class="lst-grid">
+          <div class="full"><label class="f" for="lName">Ονοματεπώνυμο *</label>
+            <input id="lName" name="name" type="text" required autocomplete="name"></div>
+          <div><label class="f" for="lPhone">Τηλέφωνο *</label>
+            <input id="lPhone" name="phone" type="tel" required autocomplete="tel"></div>
+          <div><label class="f" for="lEmail">Email *</label>
+            <input id="lEmail" name="email" type="email" required autocomplete="email"></div>
+        </div>
+        <label class="lst-consent"><input type="checkbox" name="consent" value="Ναι" required>
+          <span>Συμφωνώ να χρησιμοποιηθούν τα στοιχεία μου για να επικοινωνήσει μαζί μου το γραφείο σχετικά με τη ζήτησή μου, σύμφωνα με την <a href="politiki-aporritou.html" target="_blank" rel="noopener">Πολιτική Απορρήτου</a>.</span></label>
+        <button class="btn btn-primary" type="submit">Καταχώρηση ζήτησης</button>
+        <p class="form-note" role="status"></p>
+        <p class="lst-hint">Θα επικοινωνήσουμε μαζί σας όταν βρεθεί κάτι που ταιριάζει. Για άμεση επικοινωνία καλέστε στο <a id="lstTel" href="#"></a>. Μπορείτε επίσης να <a href="anazitisi.html">δείτε όλα τα διαθέσιμα ακίνητα</a>.</p>
+      </section>
+    </form>
+  </div>
+</main>
+
+<style>
+.zt-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.zt-chips label{cursor:pointer}
+.zt-chips input{position:absolute;opacity:0;pointer-events:none}
+.zt-chips span{display:inline-block;border:1.5px solid var(--line);border-radius:99px;padding:.5em 1.05em;background:#fff;font-weight:500;font-size:.95rem}
+.zt-chips input:checked + span{background:var(--blue);border-color:var(--blue);color:#fff}
+.zt-chips input:focus-visible + span{outline:3px solid #9cc7ee;outline-offset:2px}
+.f small{font-weight:400;color:var(--ink-soft)}
+</style>
+
+
+<footer id="siteFooter"></footer>
+
+<script src="data.js"></script>
+<script src="/ilist.js"></script>
+<script src="common.js"></script>
+<script src="auth.js"></script>
+<script>
+injectChrome();
+bindForms(document);
+/* τουλάχιστον ένας τύπος ακινήτου */
+document.getElementById('lstForm').addEventListener('submit', e => {
+  if (!document.querySelector('input[name=types]:checked')){ e.preventDefault(); e.stopImmediatePropagation(); const n = document.querySelector('.form-note'); n.className = 'form-note'; n.textContent = 'Επιλέξτε τουλάχιστον έναν τύπο ακινήτου.'; }
+}, true);
+/* ο τρόπος αγοράς αφορά μόνο την αγορά */
+const fin = document.getElementById('zFin').parentElement;
+document.querySelectorAll('input[name=deal]').forEach(r => r.addEventListener('change', () => { const buy = document.querySelector('input[name=deal]:checked').value === 'Αγορά'; fin.hidden = !buy; if (!buy) document.getElementById('zFin').value = ''; }));
+const t = document.getElementById('lstTel'); t.href = telHref(); t.textContent = CONFIG.phone;
+/* αν ο χρήστης είναι συνδεδεμένος, συμπληρώνουμε όνομα και email */
+if (window.RT_AUTH && RT_AUTH.onChange) RT_AUTH.onChange(() => {
+  const u = RT_AUTH.user, p = RT_AUTH.profile || {};
+  if (!u) return;
+  const n = document.getElementById('lName'), e = document.getElementById('lEmail');
+  if (n && !n.value) n.value = p.name || u.displayName || '';
+  if (e && !e.value) e.value = u.email || '';
+});
+</script>
+</body>
+</html>
