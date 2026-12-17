@@ -138,18 +138,16 @@ if (!p){
   const ppsqm = p.sqm > 0 && p.deal !== 'rent' ? Math.round(p.price / p.sqm) : null;
   const ppsqmLabel = p.deal === 'auction' ? 'Τιμή εκκίνησης ανά τ.μ.' : (p.deal === 'rent' ? 'Μίσθωμα ανά τ.μ.' : 'Τιμή ανά τ.μ.');
   const spec = [
-    ['Κωδικός', codeOf(p)], ['Κατηγορία', DEALS[p.deal].label], ['Τύπος', typeLabel(p)], ['Περιοχή', p.area], ['Επιφάνεια', p.sqm + ' τ.μ.'], ppsqm ? [ppsqmLabel, eur(ppsqm) + '/τ.μ.' + (p.deal === 'rent' ? ' τον μήνα' : '')] : null,
+    showCode(p) ? ['Κωδικός', codeOf(p)] : null, ['Κατηγορία', DEALS[p.deal].label], ['Τύπος', typeLabel(p)], ['Περιοχή', p.area], ['Επιφάνεια', p.sqm + ' τ.μ.'], ppsqm ? [ppsqmLabel, eur(ppsqm) + '/τ.μ.' + (p.deal === 'rent' ? ' τον μήνα' : '')] : null,
     p.beds ? ['Υπνοδωμάτια', p.beds] : null, p.baths ? ['Μπάνια', p.baths] : null,
     p.floor && p.floor !== '-' ? ['Όροφος', p.floor] : null, p.year ? ['Έτος κατασκευής', p.year] : null,
     p.deal !== 'auction' && p.energy && p.energy !== '-' ? ['Ενεργειακή κλάση', p.energy] : null
   ].filter(Boolean).map(([k, v]) => `<div><b>${k}</b>${esc(v)}</div>`).join('');
 
   let auction = '';
-  if (p.deal === 'auction' && p.auctionDate){
-    const d = daysUntil(p.auctionDate);
-    const when = d > 1 ? `σε ${d} ημέρες` : d === 1 ? 'αύριο' : d === 0 ? 'σήμερα' : 'έχει ήδη διεξαχθεί';
-    auction = `<div class="auction-box"><h3>Πλειστηριασμός: ${fmtDate(p.auctionDate)} (${when})</h3>
-      <p>Η τιμή εκκίνησης είναι <b>${eur(p.price)}</b>. Πριν συμμετάσχετε, ζητήστε από εμάς έλεγχο του φακέλου, των τίτλων και των βαρών του ακινήτου.</p></div>`;
+  if (p.deal === 'auction'){
+    auction = `<div class="auction-box"><h3>Ακίνητο σε πλειστηριασμό</h3>
+      <p>Η τιμή εκκίνησης είναι <b>${eur(p.price)}</b>. Επικοινωνήστε μαζί μας για την ημερομηνία, τον έλεγχο του φακέλου, των τίτλων και των βαρών του ακινήτου.</p></div>`;
   }
 
   const imgs = p.images && p.images.length ? p.images : [];
@@ -168,7 +166,7 @@ if (!p){
       </section>`;
   root.innerHTML = `<div class="prop">
     <div>
-      <div class="print-only print-head"><img src="logo.png" alt="Realteg Real Estate"><div><b>Realteg Real Estate</b><br>${allPhones().map(esc).join(' · ')} · info@realteg.com · www.realteg.com<br>Κωδικός ακινήτου: ${esc(codeOf(p))}</div></div>
+      <div class="print-only print-head"><img src="logo.png" alt="Realteg Real Estate"><div><b>Realteg Real Estate</b><br>${allPhones().map(esc).join(' · ')} · info@realteg.com · www.realteg.com<br>${showCode(p) ? "Κωδικός ακινήτου: " + esc(codeOf(p)) : ""}</div></div>
       <div class="gallery"><div class="thumb main sl-always" id="mainImg" data-id="${esc(p.id)}">${thumb(p)}${slideBtns(p)}<span class="tag ${p.deal}">${DEALS[p.deal].label}</span></div>${thumbs}</div>
       <h1>${esc(p.title)}</h1>
       <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)}</div>

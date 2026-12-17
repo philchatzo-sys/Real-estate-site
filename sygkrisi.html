@@ -61,8 +61,7 @@ function draw(){
     ['Όροφος', p => p.floor && p.floor !== '-' ? esc(p.floor) : '-'],
     ['Έτος κατασκευής', p => p.year || '-'],
     ['Ενεργειακή κλάση', p => p.deal === 'auction' ? '-' : (p.energy && p.energy !== '-' ? esc(p.energy) : '-')],
-    ['Πλειστηριασμός', p => p.deal === 'auction' && p.auctionDate ? fmtDate(p.auctionDate) : null],
-    ['Κωδικός', p => esc(codeOf(p))]
+    ['Κωδικός', p => showCode(p) ? esc(codeOf(p)) : '—']
   ].filter(r => list.some(p => r[1](p) !== null));
   const head = list.map(p => `<th scope="col"><a class="cmp-ph" href="${propUrl(p)}" target="_blank" rel="noopener">${thumb(p)}</a>
     <a class="cmp-title" href="${propUrl(p)}" target="_blank" rel="noopener">${esc(p.title)}</a>

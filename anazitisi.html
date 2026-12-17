@@ -127,7 +127,6 @@ function popupHTML(p){
     ${ppsqmText(p) ? `<div class="ppsqm">${ppsqmText(p)}</div>` : ''}
     <div class="t">${esc(p.title)}</div>
     <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)} · ${p.sqm} τ.μ.</div>
-    ${p.deal === 'auction' && p.auctionDate ? `<div class="auction-line">Πλειστηριασμός: ${fmtDate(p.auctionDate)}</div>` : ''}
     <a class="btn btn-blue btn-sm" href="${propUrl(p)}" target="_blank" rel="noopener">Δείτε το ακίνητο</a></div>`;
 }
 function flashCard(id){
@@ -497,7 +496,7 @@ drawLayer.addEventListener('pointercancel', () => { dpts = []; drawLine.setAttri
 const sortBtn = $('#sortBtn'), sortPop = $('#sortPop');
 function syncSort(){
   $$('#sortPop input[name="sort"]').forEach(r => r.checked = r.value === st.sort);
-  $('#radAuction').hidden = st.deal !== 'auction';
+  $('#radAuction').hidden = true;
   $('#radPpm1').hidden = $('#radPpm2').hidden = st.deal === 'rent';
   $('#sortDot').hidden = st.sort === 'new';
 }

@@ -17,7 +17,9 @@ const TYPES = [
 ];
 const typeLabel = p => p.type === 'Λοιπά' && p.sub ? p.sub : (TYPES.find(t => t.key === p.type) || {one:p.type}).one;
 /* κωδικός ακινήτου όπως τον έχει το iList CRM (αν δεν υπάρχει, το id) */
-const codeOf = p => String(p.code || p.id || '');
+/* Στους πλειστηριασμούς δεν εμφανίζεται ο κωδικός της πηγής· εσωτερικά χρησιμοποιείται το id του iList. */
+const codeOf = p => String(p.deal === 'auction' ? (p.id || '') : (p.code || p.id || ''));
+const showCode = p => p.deal !== 'auction';
 const propUrl = p => 'akinito.html?id=' + encodeURIComponent(p.id);
 const telHref = n => { const d = (n || CONFIG.phone).replace(/[^\d+]/g, ''); return 'tel:' + (d.startsWith('+') ? d : '+30' + d); };
 const allPhones = () => [CONFIG.phone, ...[...(CONFIG.mobiles || [])].sort()];   // σταθερό πρώτα, μετά τα κινητά (690… πριν το 693…)
@@ -260,7 +262,7 @@ function ppsqmText(p){ return p.deal !== 'rent' && p.sqm > 0 ? eur(Math.round(p.
 const shortDate = d => new Intl.DateTimeFormat('el-GR', {day:'numeric', month:'numeric', year:'numeric'}).format(new Date(d + 'T00:00:00'));
 function cardHTML(p){
   const bl = bedsLabel(p);
-  const auctionLine = p.deal === 'auction' && p.auctionDate ? `<div class="auction-line">Πλειστηριασμός: ${fmtDate(p.auctionDate)}</div>` : '';
+  const auctionLine = '';
   return `<article class="card" data-id="${esc(p.id)}">
     <div class="thumb">${thumb(p)}${slideBtns(p)}
       <span class="tag ${p.deal}">${DEALS[p.deal].label}</span>
@@ -281,8 +283,8 @@ function cardHTML(p){
 /* Οριζόντια κάρτα λίστας αποτελεσμάτων: φωτογραφία αριστερά, στοιχεία δεξιά */
 function cardRowHTML(p){
   const isNew = daysUntil(p.date) >= -14;
-  const badge = p.deal === 'auction' && p.auctionDate
-    ? `<span class="rc-badge auction">Πλειστηριασμός ${shortDate(p.auctionDate)}</span>`
+  const badge = p.deal === 'auction'
+    ? `<span class="rc-badge auction">Πλειστηριασμός</span>`
     : (isNew ? '<span class="rc-badge new">ΝΕΟ</span>' : '');
   const suffix = p.deal === 'rent' ? ' <small>/μήνα</small>' : '';
   const pp = ppsqmText(p);
@@ -297,7 +299,7 @@ function cardRowHTML(p){
       <div class="rc-top"><span class="rc-price"${p.deal === 'auction' ? ' title="Τιμή εκκίνησης"' : ''}>${eur(p.price)}${suffix}</span>${pp ? `<span class="rc-pp">${pp}</span>` : ''}</div>
       <div class="rc-line">${esc(line)}</div>
       <div class="rc-facts">${facts}</div>
-      <div class="rc-foot">${badge}<span class="rc-code">Κωδ. ${esc(codeOf(p))}</span><label class="cmp-chk"><input type="checkbox" data-cmp="${esc(p.id)}"${cmpGet().includes(String(p.id)) ? ' checked' : ''}> Σύγκριση</label></div>
+      <div class="rc-foot">${badge}${showCode(p) ? `<span class="rc-code">Κωδ. ${esc(codeOf(p))}</span>` : ''}<label class="cmp-chk"><input type="checkbox" data-cmp="${esc(p.id)}"${cmpGet().includes(String(p.id)) ? ' checked' : ''}> Σύγκριση</label></div>
     </div>
     <a class="card-link cover" href="${propUrl(p)}" target="_blank" rel="noopener" title="${esc(p.title)}" aria-label="${esc(p.title + ', ' + line)} (ανοίγει σε νέο tab)"></a>
   </article>`;
@@ -305,8 +307,8 @@ function cardRowHTML(p){
 
 function cardCompactHTML(p){
   const isNew = daysUntil(p.date) >= -14;
-  const badge = p.deal === 'auction' && p.auctionDate
-    ? `<span class="o-badge auction">Πλειστηριασμός ${shortDate(p.auctionDate)}</span>`
+  const badge = p.deal === 'auction'
+    ? `<span class="o-badge auction">Πλειστηριασμός</span>`
     : (isNew ? '<span class="o-badge">ΝΕΟ</span>' : '');
   const suffix = p.deal === 'rent' ? ' <small>/μήνα</small>' : '';
   const pp = ppsqmText(p);
@@ -633,7 +635,7 @@ function simplifyPts(pts, eps){          /* Douglas–Peucker */
 }
 function codeMatch(p, q){
   const t = String(q).trim().toLowerCase(); if (!t) return true;
-  return codeOf(p).toLowerCase().includes(t) || String(p.id).toLowerCase() === t;
+  return (showCode(p) && codeOf(p).toLowerCase().includes(t)) || String(p.id).toLowerCase() === t;
 }
 function yearMatch(p, ids){
   if (!p.year) return false;
