@@ -1,0 +1,154 @@
+/* Μετατροπέας λιστών πλειστηριασμών (Auction Tracker) -> πρότυπο εισαγωγής iList v1.7.
+   Καθαρή λογική (χωρίς DOM): τρέχει στον browser (admin-import.html) και στο Node (δοκιμές). */
+(function (root) {
+  var TPL = [["RefId", "IsDeleted", "AimId", "CategoryId", "SubCategoryId", "Price", "SqrMeters", "PlotSize", "EnergyClassId", "Latitude", "Longitude", "Latitude2", "Longitude2", "AreaId", "SubAreaId", "Rooms", "Baths", "Wc", "Parkings", "ParkingTypeId", "FloorId", "BuildingFactor", "CoverageFactor", "CityPlanId", "AdGr", "AdEn", "HomeownerId", "HomeownerRefId", "HomeownerFirstName", "HomeownerLastName", "HomeownerEmail", "HomeownerMobile", "HomeownerPhone", "HomeownerDebtor", "SourceId", "AuctionSourceId", "AuctionCode", "AuctionRound", "AuctionDate", "CutOffDate", "PartnerId", "PhotoUrl1", "PhotoUrl2", "PhotoUrl3", "PhotoUrl4", "PhotoUrl5", "PhotoUrl6", "PhotoUrl7", "PhotoUrl8", "PhotoUrl9", "PhotoUrl10", "PhotoUrl11", "PhotoUrl12", "PhotoUrl13", "PhotoUrl14", "PhotoUrl15", "PhotoUrl16", "PhotoUrl17", "PhotoUrl18", "PhotoUrl19", "PhotoUrl20", "AuctionHistory", "CustomCode", "AuctionInfo", "ConstructionYear", "Tags", "OwnershipStatus", "OwnershipPerc", "AuctionAssignmentDate", "AuctioneerId", "StatusId", "Address", "AuctionNotes", "BuildingName", "PostalCode"], ["string", "boolean", "int", "int", "int", "int", "double", "double", "int", "double", "double", "double", "double", "int", "int", "int", "int", "int", "int", "int", "int", "double", "double", "int", "string", "string", "int", "string", "string", "string", "string", "string", "string", "string", "int", "int", "string", "int", "datetime (ISO 8601 format)", "datetime (ISO 8601 format)", "int", "url", "url", "url", "url", "url", "url", "url", "url", "url", "url", "url", "url", "url", "url", "url", "url", "url", "url", "url", "url", "json", "string", "string", "int", "string", "int", "int", "datetime (ISO 8601 format)", "int", "int", "string", "string", "string", "string"], ["Mandatory", "Mandatory", "Mandatory", "Mandatory", "Mandatory", "Mandatory", "Mandatory", null, "Mandatory", "Mandatory", "Mandatory", "Mandatory", "Mandatory", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, "[{\"RefId\":string, \"AuctionDate\":datetime (ISO 8601 format),\"FirstOfferPrice\":int,\"Status\":string}]", null, null, null, null, null, null, null, null, null, null, null, null, null]];
+  var COLS = TPL[0], CI = {};
+  COLS.forEach(function (c, i) { CI[c] = i; });
+
+  function norm(s) {
+    s = String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ');
+    return s.replace(/[^a-zα-ω0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  /* (κατηγορία πηγής, τύπος πηγής) -> [CategoryId, SubCategoryId] */
+  var SUB = {
+    'ξενοδοχειακη μοναδα': [2, 17], 'ξενοδοχειο': [2, 17], 'γραφειο': [2, 12], 'καταστημα': [2, 13], 'αποθηκη': [2, 14],
+    'βιομηχανικοσ χωροσ': [2, 15], 'βιοτεχνικοσ χωροσ': [2, 16], 'επαγγελματικο κτιριο': [2, 18],
+    'διαμερισμα': [1, 1], 'μεζονετα': [1, 3], 'μονοκατοικια': [1, 4], 'βιλα': [1, 5], 'οικοπεδο': [3, 21], 'αγροτεμαχιο': [3, 22],
+    'εκταση': [3, 31], 'χωραφι': [3, 32], 'υπογειο parking': [4, 24], 'κλειστο parking': [4, 24], 'parking πιλοτησ': [4, 24],
+    'ανοιχτο parking': [4, 24], 'parking': [4, 24], 'κτηρια μεικτησ χρησησ': [1, 8]
+  };
+  var KEYWORDS = [  /* εικασία τύπου από τον τίτλο όταν ο τύπος πηγής είναι «Άλλο / Χώρος / κενός» */
+    [/δικαιωμα (κατασκευησ|υψουν)|αερασ/, [4, 28]], [/θεση σταθμευσησ|parking|γκαραζ/, [4, 24]], [/αποθηκ/, [2, 14]],
+    [/γραφει/, [2, 12]], [/καταστημ/, [2, 13]], [/κτηνοτροφ|βιοτεχν/, [2, 16]], [/βιομηχαν/, [2, 15]], [/ξενοδοχ/, [2, 17]],
+    [/μεζονετ/, [1, 3]], [/μονοκατοικ/, [1, 4]], [/διαμερισμ/, [1, 1]], [/οικοπεδ/, [3, 21]], [/αγροτεμαχ/, [3, 22]], [/εκταση/, [3, 31]]
+  ];
+  var CAT_DEFAULT = { 'κατοικιεσ': [1, 1], 'επαγγελματικοι χωροι': [2, 13], 'γη': [3, 21], 'παρκινγκ': [4, 24], 'πάρκινγκ': [4, 24] };
+
+  function subOf(d) {
+    var t = norm(d.SubCategoryGR), hit = SUB[t];
+    var generic = !hit || t === 'κτηριο' || t === 'αλλο' || t === 'χωροσ';
+    if (t === 'κτηριο' || t === 'κτιριο') return { v: norm(d.CategoryGR).indexOf('επαγγελ') === 0 ? [2, 18] : [1, 8] };
+    if (hit && !generic) return { v: hit };
+    var title = norm(d.TitleGR);
+    for (var i = 0; i < KEYWORDS.length; i++) if (KEYWORDS[i][0].test(title)) return { v: KEYWORDS[i][1], guess: true };
+    var def = CAT_DEFAULT[norm(d.CategoryGR)];
+    return def ? { v: def, guess: true } : { v: null };
+  }
+  function floorId(raw) {
+    var t = norm(raw); if (!t) return null;
+    var fixed = { 'υπογειο': 10, 'ημιυπογειο': 20, 'ισογειο': 30, 'υπερυψωμενο ισογειο': 40, 'ημιωροφοσ': 45, '2ο υπογειο': 1 };
+    if (fixed[t]) return fixed[t];
+    var m = t.match(/^(\d{1,2})/); if (!m) return null;
+    var n = +m[1]; return n >= 1 && n <= 16 ? 40 + n * 10 : n > 16 ? 210 : null;
+  }
+  var TNAME = {  /* SubCategoryId -> [ελληνικά, αγγλικά] */
+    1: ['Διαμέρισμα', 'Apartment'], 3: ['Μεζονέτα', 'Maisonette'], 4: ['Μονοκατοικία', 'Detached house'], 5: ['Βίλα', 'Villa'],
+    8: ['Κτίριο', 'Building'], 12: ['Γραφείο', 'Office'], 13: ['Κατάστημα', 'Shop'], 14: ['Αποθήκη', 'Warehouse'],
+    15: ['Βιομηχανικός χώρος', 'Industrial space'], 16: ['Βιοτεχνικός χώρος', 'Light industrial space'], 17: ['Ξενοδοχείο', 'Hotel'],
+    18: ['Κτίριο επαγγελματικών χώρων', 'Commercial building'], 21: ['Οικόπεδο', 'Land plot'], 22: ['Αγροτεμάχιο', 'Agricultural plot'],
+    24: ['Θέση στάθμευσης', 'Parking space'], 28: ['Δικαίωμα', 'Right'], 31: ['Έκταση', 'Land area'], 32: ['Χωράφι', 'Field']
+  };
+  function floorEn(f) {
+    var t = norm(f), fx = { 'ισογειο': 'Ground floor', 'υπογειο': 'Basement', 'ημιυπογειο': 'Semi-basement', 'ημιωροφοσ': 'Mezzanine' };
+    if (fx[t]) return fx[t];
+    var m = t.match(/^(\d+)(\s*\+)?/); if (!m) return f;
+    var n = +m[1], sfx = n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th';
+    return n + sfx + (m[2] ? ' and above' : '');
+  }
+  function money(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function moneyEn(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function describe(o) {
+    var t = TNAME[o.sub] || ['Ακίνητο', 'Property'], where = o.area || o.muni || '', muniTxt = o.muni && o.area && norm(o.muni) !== norm(o.area) ? ' (Δήμος ' + o.muni + ')' : '';
+    var sq = String(o.sqm).replace('.', ',').replace(/,00?$/, ''), sqe = String(o.sqm).replace(/\.00?$/, '');
+    var gr = [t[0] + ' ' + sq + ' τ.μ.' + (where ? ' στην περιοχή ' + where + muniTxt : '') + ', προς πώληση μέσω πλειστηριασμού.'];
+    var en = [t[1] + ' of ' + sqe + ' sq.m.' + (where ? ' in ' + where : '') + ', for sale by auction.'];
+    if (o.floor) { gr.push('Όροφος: ' + o.floor + '.'); en.push('Floor: ' + floorEn(o.floor) + '.'); }
+    if (o.year) { gr.push('Έτος κατασκευής: ' + o.year + '.'); en.push('Year built: ' + o.year + '.'); }
+    gr.push('Τιμή εκκίνησης: ' + money(o.price) + ' €.'); en.push('Starting price: €' + moneyEn(o.price) + '.');
+    gr.push('Για πληροφορίες και υποστήριξη επικοινωνήστε με το Realteg Real Estate.');
+    en.push('For information and support, contact Realteg Real Estate.');
+    return [gr.join(' '), en.join(' ')];
+  }
+  var EXCL_RX = /εξ αδιαιρετου|δικαιωμα υψουν|ψιλη κυριοτητα|επικαρπια|δικαιωμα κατασκευ/;
+  function pad9(v) { var x = String(v == null ? '' : v).replace(/\D/g, ''); return x ? ('000000000' + x).slice(-9) : ''; }
+  function iso(v) {
+    if (v instanceof Date) return v.getFullYear() + '-' + ('0' + (v.getMonth() + 1)).slice(-2) + '-' + ('0' + v.getDate()).slice(-2);
+    if (typeof v === 'number' && v > 20000) { var u = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000); return u.getUTCFullYear() + '-' + ('0' + (u.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + u.getUTCDate()).slice(-2); }
+    var s = String(v || ''); var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : s;
+  }
+
+  /* rows: πίνακας αντικειμένων με τα ονόματα στηλών της πηγής. opts: provider, today (YYYY-MM-DD) */
+  function convert(rows, opts) {
+    opts = opts || {}; var provider = (opts.provider || 'DoValue').trim(), today = opts.today || iso(new Date());
+    var O = { onlyEauction: false, noPartial: true, noIncomplete: true, noApprox: true, minResPrice: 180000 }; for (var ok in opts.rules || {}) O[ok] = opts.rules[ok];
+    var out = [TPL[0], TPL[1], TPL[2]], review = [], st = { total: 0, imported: 0, suspended: 0, notEauction: 0, partial: 0, expired: 0, missing: 0, approxOut: 0, lowPrice: 0, guessed: 0, approx: 0, bundles: 0 };
+    var cnt = {}; rows.forEach(function (d) { cnt[d.UniqueCode] = (cnt[d.UniqueCode] || 0) + 1; });
+    var used = {};
+    rows.forEach(function (d) {
+      if (!d || !d.UniqueCode) return; st.total++;
+      var code = String(d.UniqueCode).trim(), status = String(d.AuctionStatusDescr || ''), area = d.Area || d.Municipality || '';
+      var rev = function (act, note) { review.push([code, area, status, act, note]); };
+      var ns = norm(status);
+      if (ns.indexOf('αναρτημ') < 0) { st.suspended++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Αναστολή / μη ενεργός: ' + status); }
+      if (O.onlyEauction && ns.replace(/ /g, '').indexOf('eauction') !== 0) { st.notEauction++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Όχι eAuction: ' + status); }
+      if (O.noPartial && EXCL_RX.test(norm(d.Tags) + ' ' + norm(d.TitleGR))) { st.partial++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Εξ αδιαιρέτου / δικαίωμα / ψιλή κυριότητα / επικαρπία: ' + String(d.Tags || d.TitleGR).split('||').join(', ')); }
+      var date = iso(d.AuctionDate);
+      if (date && date < today) { st.expired++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Η ημερομηνία πλειστηριασμού έχει περάσει (' + date + ')'); }
+      var notes = [], sb = subOf(d);
+      if (!sb.v) { st.missing++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Άγνωστος τύπος ακινήτου: ' + d.SubCategoryGR); }
+      if (sb.guess) { st.guessed++; notes.push('Τύπος εικάζεται από τον τίτλο «' + d.TitleGR + '» (πηγή: ' + d.SubCategoryGR + ')'); }
+      var price = Math.round(+d.FirstOfferPrice);
+      if (!(price > 0)) { st.missing++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Χωρίς τιμή'); }
+      if (sb.v[0] === 1 && O.minResPrice > 0 && price < O.minResPrice) { st.lowPrice++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Οικιστικό με τιμή κάτω από ' + money(O.minResPrice) + ' € (' + money(price) + ' €)'); }
+      var sqm = parseFloat(d.SurfaceSqM);
+      if (!(sqm > 0)) {
+        var m = String(d.TitleGR || '').replace(/\./g, '').match(/(\d+(?:,\d+)?)\s*τ\.?\s*μ/i);
+        if (m) { sqm = parseFloat(m[1].replace(',', '.')); notes.push('Εμβαδόν από τον τίτλο'); }
+      }
+      if (!(sqm > 0)) { st.missing++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Χωρίς εμβαδόν'); }
+      var ll = String(d.GeoCoordinates || '').split(',').map(parseFloat);
+      if (ll.length !== 2 || isNaN(ll[0]) || isNaN(ll[1])) { st.missing++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Χωρίς συντεταγμένες'); }
+      var approx = d.GeoLevel && norm(d.GeoLevel) !== 'ακριβησ';
+      if (approx && O.noApprox) { st.approxOut++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Προσεγγιστική θέση (' + d.GeoLevel + ')'); }
+      if (O.noIncomplete && !String(d.Address || '').trim()) { st.missing++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Χωρίς διεύθυνση'); }
+      if (O.noIncomplete && !(d.Area || d.Municipality)) { st.missing++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Χωρίς περιοχή'); }
+      if (approx) { st.approx++; notes.push('Προσεγγιστική θέση (' + d.GeoLevel + ')'); }
+      var fl = floorId(d.FloorRawValue);
+      if (d.FloorRawValue && fl == null) notes.push('Όροφος δεν αναγνωρίστηκε: ' + d.FloorRawValue);
+      /* ίδιος κωδικός σε πολλά ακίνητα (πακέτο): μοναδικό RefId με το ΚΑΕΚ */
+      var ref = code, bundle = cnt[code] > 1;
+      if (bundle) {
+        st.bundles++; ref = code + '~' + String(d.KAEK || '').replace(/[^0-9A-Za-z]+/g, '');
+        if (used[ref]) { var k = 2; while (used[ref + '-' + k]) k++; ref += '-' + k; }
+      }
+      used[ref] = 1;
+      var names = String(d.DebtorDescr || '').split('||').map(function (x) { return x.trim(); }).filter(Boolean);
+      var vats = String(d.DebtorVatNumber == null ? '' : d.DebtorVatNumber).split('||').map(pad9).filter(Boolean);
+      var pairs = names.map(function (n, i) { return vats[i] ? n + ' (ΑΦΜ ' + vats[i] + ')' : n; });
+      var nt = ['Συνεργάτης: ' + provider];
+      if (d.Portfolio) nt.push('Portfolio: ' + d.Portfolio);
+      if (bundle) nt.push('Πακέτο ' + cnt[code] + ' ακινήτων με τον ίδιο κωδικό πλειστηριασμού');
+      if (d.Tags) nt.push('Ιδιότητα: ' + String(d.Tags).split('||').join(', '));
+      if (pairs.length) nt.push('Οφειλέτες: ' + pairs.join(' | '));
+      var flTxt = d.FloorRawValue ? String(d.FloorRawValue).replace(/\s*plus$/i, '+').trim() : '';
+      var ad = describe({ sub: sb.v[1], sqm: sqm, area: d.Area, muni: d.Municipality, pref: '', floor: flTxt, year: d.ConstructionYear ? parseInt(d.ConstructionYear, 10) || '' : '', price: price });
+      var v = {
+        RefId: ref, IsDeleted: 0, AimId: 3, CategoryId: sb.v[0], SubCategoryId: sb.v[1], Price: price, SqrMeters: sqm, EnergyClassId: 10,
+        Latitude: ll[0], Longitude: ll[1], Latitude2: ll[0], Longitude2: ll[1], FloorId: fl,
+        HomeownerDebtor: names.join('; ') || null, SourceId: 39,
+        AuctionSourceId: norm(status).replace(/ /g, '').indexOf('eauction') === 0 ? 1 : null,
+        AuctionCode: code, AuctionDate: date || null, AuctionInfo: d.KAEK ? 'ΚΑΕΚ: ' + d.KAEK : null,
+        ConstructionYear: d.ConstructionYear ? parseInt(d.ConstructionYear, 10) || null : null,
+        Tags: 'ΠΛΕΙΣΤΗΡΙΑΣΜΟΣ ' + provider.toUpperCase(), StatusId: 1, Address: d.Address || null,
+        AdGr: ad[0], AdEn: ad[1],
+        AuctionNotes: nt.join(' || '), PostalCode: d.PostCode ? String(d.PostCode) : null
+      };
+      var row = COLS.map(function (c) { return v[c] == null || v[c] === '' ? null : v[c]; });
+      out.push(row); st.imported++;
+      if (notes.length) rev('ΕΙΣΑΧΘΗΚΕ', notes.join('; '));
+    });
+    return { aoa: out, review: review, stats: st };
+  }
+  var api = { convert: convert, COLS: COLS, norm: norm };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ImportConvert = api;
+})(typeof window !== 'undefined' ? window : this);

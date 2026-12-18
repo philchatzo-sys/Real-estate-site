@@ -4,35 +4,103 @@
 <title>Εισαγωγή στο iList | Realteg</title>
 <style>
 body{font:16px/1.5 Inter,system-ui,sans-serif;background:#f4f7fa;margin:0;color:#1b2733}
-main{max-width:520px;margin:40px auto;padding:0 16px}
-.card{background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 12px #0001}
-h1{font-size:22px;margin:0 0 6px}p.s{color:#5b6b7a;margin:0 0 18px;font-size:14px}
+main{max-width:760px;margin:32px auto;padding:0 16px}
+.card{background:#fff;border-radius:12px;padding:24px;box-shadow:0 2px 12px #0001;margin-bottom:18px}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:0 0 10px}p.s{color:#5b6b7a;margin:0 0 14px;font-size:14px}
 label{display:block;font-weight:600;margin:14px 0 4px;font-size:14px}
-input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #c9d3dc;border-radius:8px;font:inherit}
-button{margin-top:20px;width:100%;padding:12px;border:0;border-radius:8px;background:#0077c8;color:#fff;font:600 16px inherit;cursor:pointer}
-button:disabled{opacity:.6}#out{margin-top:16px;padding:12px;border-radius:8px;display:none;white-space:pre-wrap;font-size:14px}
-.ok{background:#e6f6ec;color:#146c2e}.err{background:#fdecea;color:#a12622}
-</style></head><body><main><div class="card">
+label.cb{font-weight:400;margin:6px 0}label.cb input{width:auto;margin-right:8px}
+input,select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #c9d3dc;border-radius:8px;font:inherit;background:#fff}
+button{padding:12px 18px;border:0;border-radius:8px;background:#0077c8;color:#fff;font:600 15px inherit;cursor:pointer;margin:14px 8px 0 0}
+button.sec{background:#e6eef5;color:#0b4f7d}button:disabled{opacity:.55;cursor:default}
+.msg{margin-top:14px;padding:12px;border-radius:8px;white-space:pre-wrap;font-size:14px;display:none}
+.ok{background:#e6f6ec;color:#146c2e}.err{background:#fdecea;color:#a12622}.info{background:#eaf3fb;color:#0b4f7d}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0 4px}
+.k{background:#f4f7fa;border-radius:8px;padding:10px}.k b{display:block;font-size:22px}.k span{font-size:13px;color:#5b6b7a}
+.k.g b{color:#146c2e}.k.r b{color:#a12622}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{border-bottom:1px solid #e3e9ee;padding:5px 6px;text-align:left;vertical-align:top}
+.scroll{max-height:320px;overflow:auto;border:1px solid #e3e9ee;border-radius:8px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<div class="card">
 <h1>Εισαγωγή ακινήτων στο iList</h1>
-<p class="s">Ανεβάστε το έτοιμο αρχείο <b>ilist-import-….xlsx</b> (μέγιστο 4 MB). Η εισαγωγή τρέχει στο παρασκήνιο· η αναφορά έρχεται στο email.</p>
-<form id="f">
-<label for="pw">Κωδικός</label><input id="pw" type="password" autocomplete="current-password" required>
-<label for="fl">Αρχείο Excel (.xlsx)</label><input id="fl" type="file" accept=".xlsx" required>
+<p class="s">Ανεβάστε το αρχείο λίστας του παρόχου (.xlsb ή .xlsx). Η μετατροπή γίνεται στον browser σας· ελέγχετε τη σύνοψη και μετά στέλνετε στο iList.</p>
+<label for="pv">Πάροχος</label>
+<select id="pv"><option>DoValue</option><option>Intrum</option><option value="__other">Άλλος…</option></select>
+<input id="pvo" placeholder="Όνομα παρόχου" hidden style="margin-top:6px">
+<label for="fl">Αρχείο λίστας</label><input id="fl" type="file" accept=".xlsb,.xlsx,.xls">
+<label>Κανόνες εισαγωγής</label>
+<label class="cb"><input type="checkbox" id="r1"> Μόνο eAuction (εξαιρούνται τα «ΔΔΔ»). Σε κάθε περίπτωση εξαιρούνται οι αναστολές και ό,τι δεν είναι «Αναρτημένος»</label>
+<label class="cb"><input type="checkbox" id="r2" checked> Όχι εξ αδιαιρέτου, δικαίωμα υψούν/κατασκευής, ψιλή κυριότητα, επικαρπία</label>
+<label class="cb"><input type="checkbox" id="r3" checked> Όχι ελλιπή βασικά στοιχεία (τύπος, τιμή, εμβαδόν, συντεταγμένες, διεύθυνση, περιοχή)</label>
+<label class="cb"><input type="checkbox" id="r4" checked> Όχι προσεγγιστική θέση στον χάρτη</label>
+<label class="cb">Ελάχιστη τιμή για οικιστικά (€) — επαγγελματικά και γη χωρίς όριο <input type="number" id="r5" value="180000" min="0" step="1000" style="width:130px;margin-left:8px"></label>
+<button id="conv" disabled>1. Μετατροπή</button>
+<div id="m1" class="msg"></div>
+</div>
+
+<div class="card" id="res" hidden>
+<h2>Σύνοψη</h2>
+<div class="grid" id="stats"></div>
+<button class="sec" id="dl">Λήψη Excel για έλεγχο</button>
+<h2 style="margin-top:20px">Για έλεγχο <span id="rvn"></span></h2>
+<p class="s">Όσα εξαιρέθηκαν (δεν θα σταλούν) και όσα εισάγονται με παρατήρηση.</p>
+<div class="scroll"><table id="rv"></table></div>
+</div>
+
+<div class="card" id="snd" hidden>
+<h2>Αποστολή στο iList</h2>
+<label for="pw">Κωδικός</label><input id="pw" type="password" autocomplete="current-password">
 <label for="em">Email για αναφορά (προαιρετικό)</label><input id="em" type="email" value="info@realteg.com">
-<button id="b">Αποστολή στο iList</button></form>
-<div id="out"></div></div></main>
+<button id="send">2. Αποστολή στο iList</button>
+<div id="m2" class="msg"></div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="import-convert.js"></script>
 <script>
-var f=document.getElementById('f'),out=document.getElementById('out'),b=document.getElementById('b');
-try{document.getElementById('pw').value=sessionStorage.getItem('imppw')||''}catch(e){}
-f.onsubmit=async function(e){e.preventDefault();var file=document.getElementById('fl').files[0];if(!file)return;
- if(file.size>4*1024*1024){show('Το αρχείο ξεπερνά τα 4 MB.',0);return}
- b.disabled=true;b.textContent='Αποστολή…';
- try{var pw=document.getElementById('pw').value;try{sessionStorage.setItem('imppw',pw)}catch(e){}
-  var r=await fetch('/api/import-ilist',{method:'POST',headers:{'x-admin-password':pw,'x-filename':encodeURIComponent(file.name),'x-email':document.getElementById('em').value,'content-type':'application/octet-stream'},body:file});
-  var j=await r.json().catch(function(){return{}});
-  if(r.ok)show('Στάλθηκε στο iList ('+file.name+').\nΗ εισαγωγή ξεκίνησε· περιμένετε την αναφορά.\n\n'+JSON.stringify(j.detail,null,1),1);
-  else show((j.error||'Σφάλμα '+r.status)+(j.detail?'\n'+JSON.stringify(j.detail,null,1):''),0);
- }catch(x){show('Σφάλμα δικτύου: '+x.message,0)}
- b.disabled=false;b.textContent='Αποστολή στο iList'};
-function show(t,ok){out.style.display='block';out.className=ok?'ok':'err';out.textContent=t}
+var $=function(i){return document.getElementById(i)}, R=null, fileName='';
+function show(id,t,cls){var e=$(id);e.style.display='block';e.className='msg '+cls;e.textContent=t}
+function provider(){return $('pv').value==='__other'?$('pvo').value.trim():$('pv').value}
+$('pv').onchange=function(){$('pvo').hidden=$('pv').value!=='__other'};
+$('fl').onchange=function(){$('conv').disabled=!$('fl').files[0];R=null;$('res').hidden=$('snd').hidden=true};
+try{$('pw').value=sessionStorage.getItem('imppw')||''}catch(e){}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function wbBlob(aoa,review){
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'Template');
+  if(review){XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['UniqueCode','Περιοχή','Κατάσταση πηγής','Ενέργεια','Σημείωση']].concat(review)),'Για έλεγχο')}
+  return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+$('conv').onclick=function(){
+  var f=$('fl').files[0],pv=provider();if(!f)return;if(!pv){show('m1','Γράψτε το όνομα του παρόχου.','err');return}
+  if(typeof XLSX==='undefined'){show('m1','Δεν φορτώθηκε η βιβλιοθήκη ανάγνωσης Excel (έλεγχος σύνδεσης).','err');return}
+  show('m1','Διαβάζω το αρχείο…','info');$('conv').disabled=true;fileName=f.name;
+  var rd=new FileReader();rd.onload=function(){setTimeout(function(){try{
+    var wb=XLSX.read(new Uint8Array(rd.result),{type:'array'});var ws=wb.Sheets[wb.SheetNames[0]];
+    var rows=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});
+    if(!rows.length||!('UniqueCode' in rows[0])){show('m1','Δεν αναγνωρίστηκε η μορφή. Λείπει η στήλη UniqueCode (μορφή Auction Tracker).','err');$('conv').disabled=false;return}
+    R=ImportConvert.convert(rows,{provider:pv,today:today(),rules:{onlyEauction:$('r1').checked,noPartial:$('r2').checked,noIncomplete:$('r3').checked,noApprox:$('r4').checked,minResPrice:+$('r5').value||0}});paint();
+    show('m1','Η μετατροπή ολοκληρώθηκε. Δείτε τη σύνοψη παρακάτω.','ok');
+  }catch(e){show('m1','Σφάλμα ανάγνωσης: '+e.message,'err')}$('conv').disabled=false},30)};
+  rd.readAsArrayBuffer(f)};
+function paint(){
+  var s=R.stats,K=function(n,l,c){return '<div class="k '+(c||'')+'"><b>'+n+'</b><span>'+l+'</span></div>'};
+  $('stats').innerHTML=K(s.total,'γραμμές στο αρχείο')+K(s.imported,'προς εισαγωγή','g')+K(s.suspended,'σε αναστολή / μη ενεργά','r')+K(s.notEauction,'όχι eAuction','r')+K(s.partial,'εξ αδιαιρέτου / δικαιώματα','r')+K(s.lowPrice,'οικιστικά κάτω από το όριο τιμής','r')+K(s.approxOut,'προσεγγιστική θέση (εκτός)','r')+K(s.expired,'ληγμένα','r')+K(s.missing,'ελλιπή (εξαιρέθηκαν)','r')+K(s.guessed,'τύπος από τίτλο')+K(s.approx,'προσεγγιστική θέση')+K(s.bundles,'ακίνητα σε πακέτα');
+  $('rvn').textContent='('+R.review.length+')';
+  $('rv').innerHTML='<tr><th>Κωδικός</th><th>Περιοχή</th><th>Ενέργεια</th><th>Σημείωση</th></tr>'+R.review.slice(0,400).map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[3])+'</td><td>'+esc(r[4])+'</td></tr>'}).join('')+(R.review.length>400?'<tr><td colspan="4">… και '+(R.review.length-400)+' ακόμη (στο Excel προς λήψη)</td></tr>':'');
+  $('res').hidden=false;$('snd').hidden=s.imported===0;
+}
+$('dl').onclick=function(){if(!R)return;var a=document.createElement('a');a.href=URL.createObjectURL(wbBlob(R.aoa,R.review));a.download='ilist-import-'+provider().toLowerCase().replace(/\W+/g,'')+'-'+today()+'.xlsx';a.click()};
+$('send').onclick=async function(){
+  if(!R)return;var pw=$('pw').value;if(!pw){show('m2','Γράψτε τον κωδικό.','err');return}
+  var n=R.stats.imported;if(!confirm('Αποστολή '+n+' ακινήτων στο iList; Τα ήδη υπάρχοντα (ίδιος κωδικός) θα ενημερωθούν.'))return;
+  var blob=wbBlob(R.aoa,null);if(blob.size>4*1024*1024){show('m2','Το αρχείο ξεπερνά τα 4 MB.','err');return}
+  $('send').disabled=true;show('m2','Αποστολή…','info');
+  try{try{sessionStorage.setItem('imppw',pw)}catch(e){}
+    var r=await fetch('/api/import-ilist',{method:'POST',headers:{'x-admin-password':pw,'x-filename':encodeURIComponent('import-'+today()+'.xlsx'),'x-email':$('em').value,'content-type':'application/octet-stream'},body:blob});
+    var j=await r.json().catch(function(){return{}});
+    if(r.ok)show('m2','Στάλθηκαν '+n+' ακίνητα στο iList. Η εισαγωγή τρέχει στο παρασκήνιο· περιμένετε την αναφορά.\n'+JSON.stringify(j.detail||'',null,1),'ok');
+    else show('m2',(j.error||'Σφάλμα '+r.status)+(j.detail?'\n'+JSON.stringify(j.detail,null,1):''),'err');
+  }catch(x){show('m2','Σφάλμα δικτύου: '+x.message,'err')}
+  $('send').disabled=false};
 </script></body></html>
