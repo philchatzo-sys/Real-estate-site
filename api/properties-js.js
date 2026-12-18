@@ -316,6 +316,7 @@ function convert(p, det, pt) {
     const rounds = (p.auctions || []).filter(a => a.auctionDate).map(a => ({ ...a, day: a.auctionDate.slice(0, 10) })).sort((a, b) => a.day.localeCompare(b.day));
     const next = rounds.find(a => a.day >= today);
     if (next) { o.auctionDate = next.day; if (num(next.auctionPrice)) o.price = num(next.auctionPrice); }
+    else if (rounds.length) o.expired = true;      // όλες οι ημερομηνίες έχουν περάσει: δεν εμφανίζεται στο site
   }
   return o;
 }
@@ -402,7 +403,9 @@ module.exports = async (req, res) => {
     const pts = await coordsMap(report);
     if (!pts.size) await details(rows.map(p => p.id), report);       // αν δεν δουλεύει ο χάρτης, παίρνουμε τις συντεταγμένες από κάθε ακίνητο
     else await details(rows.map(p => p.id), report);                 // περιγραφή, έτος, ενεργειακή
-    const list = rows.map(p => convert(p, (memo.details.get(p.id) || {}).d, pts.get(String(p.id))));
+    const all = rows.map(p => convert(p, (memo.details.get(p.id) || {}).d, pts.get(String(p.id))));
+    const list = all.filter(x => !x.expired);
+    report.expiredAuctionsHidden = all.length - list.length;
     report.status = 'ok'; report.count = list.length;
     report.byDeal = list.reduce((m, x) => (m[x.deal] = (m[x.deal] || 0) + 1, m), {});
     report.unknownAreas = [...new Set(list.map(x => x.area).concat(list.map(x => x.subArea)).filter(a => a && !hasGreek(a)))];
