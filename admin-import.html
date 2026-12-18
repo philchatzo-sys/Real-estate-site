@@ -25,7 +25,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 <h1>Εισαγωγή ακινήτων στο iList</h1>
 <p class="s">Ανεβάστε το αρχείο λίστας του παρόχου (.xlsb ή .xlsx). Η μετατροπή γίνεται στον browser σας· ελέγχετε τη σύνοψη και μετά στέλνετε στο iList.</p>
 <label for="pv">Πάροχος</label>
-<select id="pv"><option>DoValue</option><option>Intrum</option><option value="__other">Άλλος…</option></select>
+<select id="pv"><option>DoValue</option><option>Alsvit Ελεύθερα</option><option>Orizory REOS</option><option>Intrum Auctions</option><option>Intrum REOS</option><option value="__other">Άλλος…</option></select>
 <input id="pvo" placeholder="Όνομα παρόχου" hidden style="margin-top:6px">
 <label for="fl">Αρχείο λίστας</label><input id="fl" type="file" accept=".xlsb,.xlsx,.xls">
 <label>Κανόνες εισαγωγής</label>
@@ -85,7 +85,7 @@ $('conv').onclick=function(){
   rd.readAsArrayBuffer(f)};
 function paint(){
   var s=R.stats,K=function(n,l,c){return '<div class="k '+(c||'')+'"><b>'+n+'</b><span>'+l+'</span></div>'};
-  $('stats').innerHTML=K(s.total,'γραμμές στο αρχείο')+K(s.imported,'προς εισαγωγή','g')+K(s.suspended,'σε αναστολή / μη ενεργά','r')+K(s.notEauction,'όχι eAuction','r')+K(s.partial,'εξ αδιαιρέτου / δικαιώματα','r')+K(s.lowPrice,'οικιστικά κάτω από το όριο τιμής','r')+K(s.approxOut,'προσεγγιστική θέση (εκτός)','r')+K(s.expired,'ληγμένα','r')+K(s.missing,'ελλιπή (εξαιρέθηκαν)','r')+K(s.guessed,'τύπος από τίτλο')+K(s.approx,'προσεγγιστική θέση')+K(s.bundles,'ακίνητα σε πακέτα');
+  $('stats').innerHTML=K(s.total,'γραμμές στο αρχείο')+K(s.imported,'προς εισαγωγή','g')+K(s.suspended,'σε αναστολή / μη ενεργά','r')+K(s.notEauction,'όχι eAuction','r')+K(s.partial,'εξ αδιαιρέτου / δικαιώματα','r')+K(s.air,'δικαιώματα «Αέρας»','r')+K(s.lowPrice,'οικιστικά κάτω από το όριο τιμής','r')+K(s.approxOut,'προσεγγιστική θέση (εκτός)','r')+K(s.expired,'ληγμένα','r')+K(s.missing,'ελλιπή (εξαιρέθηκαν)','r')+K(s.guessed,'τύπος από τίτλο')+K(s.approx,'προσεγγιστική θέση')+K(s.bundles,'ακίνητα σε πακέτα');
   $('rvn').textContent='('+R.review.length+')';
   $('rv').innerHTML='<tr><th>Κωδικός</th><th>Περιοχή</th><th>Ενέργεια</th><th>Σημείωση</th></tr>'+R.review.slice(0,400).map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[3])+'</td><td>'+esc(r[4])+'</td></tr>'}).join('')+(R.review.length>400?'<tr><td colspan="4">… και '+(R.review.length-400)+' ακόμη (στο Excel προς λήψη)</td></tr>':'');
   $('res').hidden=false;$('snd').hidden=s.imported===0;
