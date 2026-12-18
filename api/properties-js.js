@@ -406,6 +406,8 @@ module.exports = async (req, res) => {
     const all = rows.map(p => convert(p, (memo.details.get(p.id) || {}).d, pts.get(String(p.id))));
     const list = all.filter(x => !x.expired);
     report.expiredAuctionsHidden = all.length - list.length;
+    report.fromIlistRaw = rows.length;
+    report.auctionSample = all.filter(x => x.deal === 'auction').slice(0, 60).map(x => ({ id: x.id, code: x.code, sub: x.sub || x.type, area: x.area, price: x.price, date: x.auctionDate, hiddenAsExpired: !!x.expired }));
     report.status = 'ok'; report.count = list.length;
     report.byDeal = list.reduce((m, x) => (m[x.deal] = (m[x.deal] || 0) + 1, m), {});
     report.unknownAreas = [...new Set(list.map(x => x.area).concat(list.map(x => x.subArea)).filter(a => a && !hasGreek(a)))];
