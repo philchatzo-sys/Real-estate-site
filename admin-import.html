@@ -77,6 +77,13 @@ $('conv').onclick=function(){
   show('m1','Διαβάζω το αρχείο…','info');$('conv').disabled=true;fileName=f.name;
   var rd=new FileReader();rd.onload=function(){setTimeout(function(){try{
     var wb=XLSX.read(new Uint8Array(rd.result),{type:'array'});var ws=wb.Sheets[wb.SheetNames[0]];
+    if(wb.SheetNames.indexOf('Template')>=0){
+      var tws=wb.Sheets['Template'],aoa=XLSX.utils.sheet_to_json(tws,{header:1,defval:null,raw:true});
+      if(aoa.length&&aoa[0][0]==='RefId'){
+        var data=aoa.slice(3).filter(function(r){return r&&r[0]}),n=data.length;
+        R={aoa:aoa.slice(0,3).concat(data),review:[],stats:{total:n,imported:n,suspended:0,notEauction:0,partial:0,air:0,lowPrice:0,approxOut:0,expired:0,missing:0,guessed:0,approx:0,bundles:0},ready:true};
+        paint();show('m1','Αναγνωρίστηκε έτοιμο αρχείο iList ('+n+' ακίνητα). Δεν γίνεται μετατροπή· ελέγξτε και στείλτε το.','ok');$('conv').disabled=false;return}
+    }
     var rows=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});
     if(!rows.length||!('UniqueCode' in rows[0])){show('m1','Δεν αναγνωρίστηκε η μορφή. Λείπει η στήλη UniqueCode (μορφή Auction Tracker).','err');$('conv').disabled=false;return}
     R=ImportConvert.convert(rows,{provider:pv,today:today(),rules:{onlyEauction:$('r1').checked,noPartial:$('r2').checked,noIncomplete:$('r3').checked,noApprox:$('r4').checked,minResPrice:+$('r5').value||0}});paint();
