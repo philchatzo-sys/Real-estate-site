@@ -105,8 +105,8 @@
   function convert(rows, opts) {
     opts = opts || {}; var provider = (opts.provider || 'DoValue').trim(), today = opts.today || iso(new Date());
     var reos = /reos/i.test(provider);
-    var O = { onlyEauction: false, noPartial: true, noIncomplete: true, noApprox: true, minResPrice: 180000 }; for (var ok in opts.rules || {}) O[ok] = opts.rules[ok];
-    var out = [TPL[0]], review = [], st = { total: 0, air: 0, imported: 0, suspended: 0, notEauction: 0, partial: 0, expired: 0, missing: 0, approxOut: 0, lowPrice: 0, guessed: 0, approx: 0, bundles: 0 };
+    var O = { onlyEauction: false, noPartial: true, noIncomplete: true, noApprox: true, noStorage: true, minResPrice: 180000 }; for (var ok in opts.rules || {}) O[ok] = opts.rules[ok];
+    var out = [TPL[0]], review = [], st = { total: 0, storage: 0, air: 0, imported: 0, suspended: 0, notEauction: 0, partial: 0, expired: 0, missing: 0, approxOut: 0, lowPrice: 0, guessed: 0, approx: 0, bundles: 0 };
     var cnt = {}; rows.forEach(function (d) { cnt[d.UniqueCode] = (cnt[d.UniqueCode] || 0) + 1; });
     var used = {};
     rows.forEach(function (d) {
@@ -122,6 +122,7 @@
       var notes = [], sb = subOf(d);
       if (!sb.v) { st.missing++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Άγνωστος τύπος ακινήτου: ' + d.SubCategoryGR); }
       if (sb.guess) { st.guessed++; notes.push('Τύπος εικάζεται από τον τίτλο «' + d.TitleGR + '» (πηγή: ' + d.SubCategoryGR + ')'); }
+      if (O.noStorage && (sb.v[1] === 14 || sb.v[1] === 24 || sb.v[0] === 4)) { st.storage++; return rev('ΕΞΑΙΡΕΘΗΚΕ', (sb.v[1] === 14 ? 'Αποθήκη' : 'Parking / θέση στάθμευσης') + (d.TitleGR ? ': ' + d.TitleGR : '')); }
       if (sb.v[1] === 28) { st.air++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Δικαίωμα (Αέρας): ' + d.TitleGR); }
       var price = Math.round(+d.FirstOfferPrice);
       if (!(price > 0)) { st.missing++; return rev('ΕΞΑΙΡΕΘΗΚΕ', 'Χωρίς τιμή'); }
