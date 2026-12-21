@@ -94,6 +94,8 @@
   var EXCL_RX = /εξ αδιαιρετου|δικαιωμα υψουν|ψιλη κυριοτητα|επικαρπια|δικαιωμα κατασκευ/;
   function upper(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); }
   function fnv(str) { var h = 0x811c9dc5; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('00000000' + h.toString(16)).slice(-8); }
+  /* περιοχές που το iList δεν υπολογίζει από τις συντεταγμένες (UniqueCode -> [AreaId, SubAreaId]) */
+  var AREA_FIX = { 'LxiQPB2yRP': [3769, 376949], 'ib6j2b2t8D': [3494, 121630] };
   function pad9(v) { var x = String(v == null ? '' : v).replace(/\D/g, ''); return x ? ('000000000' + x).slice(-9) : ''; }
   function iso(v) {
     if (v instanceof Date) return v.getFullYear() + '-' + ('0' + (v.getMonth() + 1)).slice(-2) + '-' + ('0' + v.getDate()).slice(-2);
@@ -161,7 +163,7 @@
       var ad = describe({ sub: sb.v[1], sqm: sqm, area: d.Area, muni: d.Municipality, pref: '', floor: flTxt, year: d.ConstructionYear ? parseInt(d.ConstructionYear, 10) || '' : '', price: price, reos: reos });
       var v = {
         RefId: ref, IsDeleted: 0, AimId: reos ? 1 : 3, CategoryId: sb.v[0], SubCategoryId: sb.v[1], Price: price, SqrMeters: sqm, EnergyClassId: 10,
-        Latitude: ll[0], Longitude: ll[1], Latitude2: ll[0], Longitude2: ll[1], FloorId: fl,
+        Latitude: ll[0], Longitude: ll[1], Latitude2: ll[0], Longitude2: ll[1], FloorId: fl, AreaId: AREA_FIX[code.replace(/-\d+$/, '')] ? AREA_FIX[code.replace(/-\d+$/, '')][0] : null, SubAreaId: AREA_FIX[code.replace(/-\d+$/, '')] ? AREA_FIX[code.replace(/-\d+$/, '')][1] : null,
         HomeownerDebtor: names.join('; ') || null, SourceId: 39, PartnerId: opts.partnerId || null,
         AuctionSourceId: reos ? null : norm(status).replace(/ /g, '').indexOf('eauction') === 0 ? 1 : null,
         AuctionCode: reos ? null : code, AuctionDate: reos ? null : date || null, AuctionInfo: d.KAEK ? 'ΚΑΕΚ: ' + d.KAEK : null,
