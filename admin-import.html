@@ -23,7 +23,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 </style></head><body><main>
 <div class="card">
 <h1>Εισαγωγή ακινήτων στο iList</h1>
-<p class="s" style="margin-top:-2px">Έκδοση σελίδας: 21/12 · β (χωρίς γραμμές τύπων, ID συνεργάτη από το πεδίο)</p>
+<p class="s" style="margin-top:-2px">Έκδοση σελίδας: 21/12 · γ (ID συνεργάτη προαιρετικό)</p>
 <p class="s">Ανεβάστε το αρχείο λίστας του παρόχου (.xlsb ή .xlsx). Η μετατροπή γίνεται στον browser σας· ελέγχετε τη σύνοψη και μετά στέλνετε στο iList.</p>
 <label for="pv">Πάροχος</label>
 <select id="pv"><option>DoValue</option><option>Alsvit Ελεύθερα</option><option>Orizory REOS</option><option>Intrum Auctions</option><option>Intrum REOS</option><option value="__other">Άλλος…</option></select>
@@ -78,7 +78,7 @@ function wbBlob(aoa,review){
 $('conv').onclick=function(){
   var f=$('fl').files[0],pv=provider();if(!f)return;if(!pv){show('m1','Γράψτε το όνομα του παρόχου.','err');return}
   if(typeof XLSX==='undefined'){show('m1','Δεν φορτώθηκε η βιβλιοθήκη ανάγνωσης Excel (έλεγχος σύνδεσης).','err');return}
-  var pidv=parseInt($('pid').value,10);if(!(pidv>0)){show('m1','Συμπληρώστε το ID συνεργάτη (Φίλιππος Χατζόπουλος). Χωρίς αυτό τα ακίνητα δεν δημοσιεύονται μαζικά στο iList.','err');return}
+  var pidv=parseInt($('pid').value,10)||0;if(!pidv&&!confirm('Δεν έχει δοθεί ID συνεργάτη. Τα ακίνητα θα μπουν χωρίς συνεργάτη και ίσως δεν δημοσιεύονται μαζικά. Συνέχεια;'))return;
   show('m1','Διαβάζω το αρχείο…','info');$('conv').disabled=true;fileName=f.name;
   var rd=new FileReader();rd.onload=function(){setTimeout(function(){try{
     var wb=XLSX.read(new Uint8Array(rd.result),{type:'array'});var ws=wb.Sheets[wb.SheetNames[0]];
@@ -86,7 +86,7 @@ $('conv').onclick=function(){
       var tws=wb.Sheets['Template'],aoa=XLSX.utils.sheet_to_json(tws,{header:1,defval:null,raw:true});
       if(aoa.length&&aoa[0][0]==='RefId'){
         var pc=aoa[0].indexOf('PartnerId'),data=aoa.slice(1).filter(function(r){return r&&r[0]&&r[0]!=='string'&&r[0]!=='Mandatory'&&String(r[0]).indexOf('ΕΠΕΞΗΓΗΣΗ')<0}),n=data.length;
-        if(pc>=0)data.forEach(function(r){while(r.length<=pc)r.push(null);r[pc]=pidv});
+        if(pc>=0&&pidv)data.forEach(function(r){while(r.length<=pc)r.push(null);r[pc]=pidv});
         R={aoa:[aoa[0]].concat(data),review:[],stats:{total:n,imported:n,suspended:0,notEauction:0,partial:0,air:0,lowPrice:0,approxOut:0,expired:0,missing:0,guessed:0,approx:0,bundles:0},ready:true};
         paint();show('m1','Αναγνωρίστηκε έτοιμο αρχείο iList ('+n+' ακίνητα). Δεν γίνεται μετατροπή· ελέγξτε και στείλτε το.','ok');$('conv').disabled=false;return}
     }
