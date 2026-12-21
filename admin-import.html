@@ -23,7 +23,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 </style></head><body><main>
 <div class="card">
 <h1>Εισαγωγή ακινήτων στο iList</h1>
-<p class="s" style="margin-top:-2px">Έκδοση σελίδας: 21/12 · γ (ID συνεργάτη προαιρετικό)</p>
+<p class="s" style="margin-top:-2px">Έκδοση σελίδας: 21/12 · δ (ιστορικό αποστολών, ID συνεργάτη προαιρετικό)</p>
 <p class="s">Ανεβάστε το αρχείο λίστας του παρόχου (.xlsb ή .xlsx). Η μετατροπή γίνεται στον browser σας· ελέγχετε τη σύνοψη και μετά στέλνετε στο iList.</p>
 <label for="pv">Πάροχος</label>
 <select id="pv"><option>DoValue</option><option>Alsvit Ελεύθερα</option><option>Orizory REOS</option><option>Intrum Auctions</option><option>Intrum REOS</option><option value="__other">Άλλος…</option></select>
@@ -37,6 +37,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 <label class="cb"><input type="checkbox" id="r3" checked> Όχι ελλιπή βασικά στοιχεία (τύπος, τιμή, εμβαδόν, συντεταγμένες, διεύθυνση, περιοχή)</label>
 <label class="cb"><input type="checkbox" id="r4" checked> Όχι προσεγγιστική θέση στον χάρτη</label>
 <label class="cb">Ελάχιστη τιμή για οικιστικά (€) — επαγγελματικά και γη χωρίς όριο <input type="number" id="r5" value="180000" min="0" step="1000" style="width:130px;margin-left:8px"></label>
+<label class="cb"><input type="checkbox" id="r6"> Ανέβασε ξανά και όσα έχουν ήδη σταλεί αμετάβλητα</label>
 <button id="conv" disabled>1. Μετατροπή</button>
 <div id="m1" class="msg"></div>
 </div>
@@ -44,7 +45,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 <div class="card" id="res" hidden>
 <h2>Σύνοψη</h2>
 <div class="grid" id="stats"></div>
-<button class="sec" id="dl">Λήψη Excel για έλεγχο</button>
+<button class="sec" id="dl">Λήψη Excel για έλεγχο</button><button class="sec" id="clr">Καθαρισμός ιστορικού αποστολών</button> <span id="regn" class="s"></span>
 <h2 style="margin-top:20px">Για έλεγχο <span id="rvn"></span></h2>
 <p class="s">Όσα εξαιρέθηκαν (δεν θα σταλούν) και όσα εισάγονται με παρατήρηση.</p>
 <div class="scroll"><table id="rv"></table></div>
@@ -67,7 +68,18 @@ function provider(){return $('pv').value==='__other'?$('pvo').value.trim():$('pv
 $('pv').onchange=function(){$('pvo').hidden=$('pv').value!=='__other'};
 $('fl').onchange=function(){$('conv').disabled=!$('fl').files[0];R=null;$('res').hidden=$('snd').hidden=true};
 try{$('pw').value=sessionStorage.getItem('imppw')||'';$('pid').value=localStorage.getItem('imppid2')||''}catch(e){}
+$('r6').onchange=function(){if(R)paint()};
 $('pid').onchange=function(){try{localStorage.setItem('imppid2',$('pid').value)}catch(e){}}
+var REG_KEY='impreg';
+function regLoad(){try{return JSON.parse(localStorage.getItem(REG_KEY)||'{}')}catch(e){return{}}}
+function regSave(r){try{localStorage.setItem(REG_KEY,JSON.stringify(r))}catch(e){}}
+function rowHash(r){return ImportConvert.fnv(JSON.stringify(r))}
+function applyRegistry(){
+  var reg=regLoad(),all=$('r6').checked,send=[R.aoa[0]],skipped=0;
+  R.aoa.slice(1).forEach(function(r){if(!all&&reg[r[0]]===rowHash(r))skipped++;else send.push(r)});
+  R.send=send;R.skipped=skipped;
+  $('regn').textContent='Ιστορικό: '+Object.keys(reg).length+' ακίνητα που έχουν σταλεί από αυτόν τον browser.';
+}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function wbBlob(aoa,review){
@@ -97,21 +109,24 @@ $('conv').onclick=function(){
   }catch(e){show('m1','Σφάλμα ανάγνωσης: '+e.message,'err')}$('conv').disabled=false},30)};
   rd.readAsArrayBuffer(f)};
 function paint(){
+  applyRegistry();
   var s=R.stats,K=function(n,l,c){return '<div class="k '+(c||'')+'"><b>'+n+'</b><span>'+l+'</span></div>'};
-  $('stats').innerHTML=K(s.total,'γραμμές στο αρχείο')+K(s.imported,'προς εισαγωγή','g')+K(s.suspended,'σε αναστολή / μη ενεργά','r')+K(s.notEauction,'όχι eAuction','r')+K(s.partial,'εξ αδιαιρέτου / δικαιώματα','r')+K(s.air,'δικαιώματα «Αέρας»','r')+K(s.lowPrice,'οικιστικά κάτω από το όριο τιμής','r')+K(s.approxOut,'προσεγγιστική θέση (εκτός)','r')+K(s.expired,'ληγμένα','r')+K(s.missing,'ελλιπή (εξαιρέθηκαν)','r')+K(s.guessed,'τύπος από τίτλο')+K(s.approx,'προσεγγιστική θέση')+K(s.bundles,'ακίνητα σε πακέτα');
+  $('stats').innerHTML=K(s.total,'γραμμές στο αρχείο')+K(R.send.length-1,'προς αποστολή τώρα','g')+K(R.skipped,'ήδη σταλμένα και αμετάβλητα (παραλείπονται)')+K(s.suspended,'σε αναστολή / μη ενεργά','r')+K(s.notEauction,'όχι eAuction','r')+K(s.partial,'εξ αδιαιρέτου / δικαιώματα','r')+K(s.air,'δικαιώματα «Αέρας»','r')+K(s.lowPrice,'οικιστικά κάτω από το όριο τιμής','r')+K(s.approxOut,'προσεγγιστική θέση (εκτός)','r')+K(s.expired,'ληγμένα','r')+K(s.missing,'ελλιπή (εξαιρέθηκαν)','r')+K(s.guessed,'τύπος από τίτλο')+K(s.approx,'προσεγγιστική θέση')+K(s.bundles,'ακίνητα σε πακέτα');
   $('rvn').textContent='('+R.review.length+')';
   $('rv').innerHTML='<tr><th>Κωδικός</th><th>Περιοχή</th><th>Ενέργεια</th><th>Σημείωση</th></tr>'+R.review.slice(0,400).map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[3])+'</td><td>'+esc(r[4])+'</td></tr>'}).join('')+(R.review.length>400?'<tr><td colspan="4">… και '+(R.review.length-400)+' ακόμη (στο Excel προς λήψη)</td></tr>':'');
-  $('res').hidden=false;$('snd').hidden=s.imported===0;
+  $('res').hidden=false;$('snd').hidden=R.send.length<2;
 }
+$('clr').onclick=function(){if(confirm('Να σβηστεί το ιστορικό αποστολών; Την επόμενη φορά όλα τα ακίνητα θα θεωρηθούν νέα.')){regSave({});if(R)paint();else $('regn').textContent='Το ιστορικό καθαρίστηκε.'}};
 $('dl').onclick=function(){if(!R)return;var a=document.createElement('a');a.href=URL.createObjectURL(wbBlob(R.aoa,R.review));a.download='ilist-import-'+provider().toLowerCase().replace(/\W+/g,'')+'-'+today()+'.xlsx';a.click()};
 $('send').onclick=async function(){
   if(!R)return;var pw=$('pw').value;if(!pw){show('m2','Γράψτε τον κωδικό.','err');return}
-  var n=R.stats.imported;if(!confirm('Αποστολή '+n+' ακινήτων στο iList; Τα ήδη υπάρχοντα (ίδιος κωδικός) θα ενημερωθούν.'))return;
-  var blob=wbBlob(R.aoa,null);if(blob.size>4*1024*1024){show('m2','Το αρχείο ξεπερνά τα 4 MB.','err');return}
+  var n=R.send.length-1;if(!confirm('Αποστολή '+n+' ακινήτων στο iList; Τα ήδη υπάρχοντα (ίδιος κωδικός) θα ενημερωθούν.'))return;
+  var blob=wbBlob(R.send,null);if(blob.size>4*1024*1024){show('m2','Το αρχείο ξεπερνά τα 4 MB.','err');return}
   $('send').disabled=true;show('m2','Αποστολή…','info');
   try{try{sessionStorage.setItem('imppw',pw)}catch(e){}
     var r=await fetch('/api/import-ilist',{method:'POST',headers:{'x-admin-password':pw,'x-filename':encodeURIComponent('import-'+today()+'.xlsx'),'x-email':$('em').value,'content-type':'application/octet-stream'},body:blob});
     var j=await r.json().catch(function(){return{}});
+    if(r.ok){var reg=regLoad();R.send.slice(1).forEach(function(x){reg[x[0]]=rowHash(x)});regSave(reg);applyRegistry()}
     if(r.ok)show('m2','Στάλθηκαν '+n+' ακίνητα στο iList. Η εισαγωγή τρέχει στο παρασκήνιο· περιμένετε την αναφορά.\n'+JSON.stringify(j.detail||'',null,1),'ok');
     else show('m2',(j.error||'Σφάλμα '+r.status)+(j.detail?'\n'+JSON.stringify(j.detail,null,1):''),'err');
   }catch(x){show('m2','Σφάλμα δικτύου: '+x.message,'err')}

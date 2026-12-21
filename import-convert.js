@@ -93,6 +93,7 @@
   }
   var EXCL_RX = /εξ αδιαιρετου|δικαιωμα υψουν|ψιλη κυριοτητα|επικαρπια|δικαιωμα κατασκευ/;
   function upper(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); }
+  function fnv(str) { var h = 0x811c9dc5; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('00000000' + h.toString(16)).slice(-8); }
   function pad9(v) { var x = String(v == null ? '' : v).replace(/\D/g, ''); return x ? ('000000000' + x).slice(-9) : ''; }
   function iso(v) {
     if (v instanceof Date) return v.getFullYear() + '-' + ('0' + (v.getMonth() + 1)).slice(-2) + '-' + ('0' + v.getDate()).slice(-2);
@@ -141,18 +142,18 @@
       var fl = floorId(d.FloorRawValue);
       if (d.FloorRawValue && fl == null) notes.push('Όροφος δεν αναγνωρίστηκε: ' + d.FloorRawValue);
       /* ίδιος κωδικός σε πολλά ακίνητα (πακέτο): μοναδικό RefId με το ΚΑΕΚ */
-      var ref = code, bundle = cnt[code] > 1;
-      if (bundle) {
-        st.bundles++; ref = code + '~' + String(d.KAEK || '').replace(/[^0-9A-Za-z]+/g, '');
-        if (used[ref]) { var k = 2; while (used[ref + '-' + k]) k++; ref += '-' + k; }
-      }
+      /* Σταθερό RefId, ανεξάρτητο από το αρχείο: κωδικός + ΚΑΕΚ + σύντομο hash (διεύθυνση, όροφος, τύπος).
+         Το ίδιο ακίνητο παίρνει το ίδιο RefId όποιο αρχείο κι αν το περιέχει (Tracker ή τμήματά του). */
+      var bundle = cnt[code] > 1;
+      if (bundle) st.bundles++;
+      var ref = code + '~' + String(d.KAEK || '').replace(/[^0-9A-Za-z]+/g, '') + '~' + fnv(norm(d.Address) + '|' + norm(d.FloorRawValue) + '|' + norm(d.SubCategoryGR)).slice(0, 5);
+      if (used[ref]) { var k = 2; while (used[ref + '-' + k]) k++; ref += '-' + k; }
       used[ref] = 1;
       var names = String(d.DebtorDescr || '').split('||').map(function (x) { return x.trim(); }).filter(Boolean);
       var vats = String(d.DebtorVatNumber == null ? '' : d.DebtorVatNumber).split('||').map(pad9).filter(Boolean);
       var pairs = names.map(function (n, i) { return vats[i] ? n + ' (ΑΦΜ ' + vats[i] + ')' : n; });
       var nt = ['Συνεργάτης: ' + provider];
       if (d.Portfolio) nt.push('Portfolio: ' + d.Portfolio);
-      if (bundle) nt.push('Πακέτο ' + cnt[code] + ' ακινήτων με τον ίδιο κωδικό' + (reos ? '' : ' πλειστηριασμού'));
       if (d.Tags) nt.push('Ιδιότητα: ' + String(d.Tags).split('||').join(', '));
       if (pairs.length) nt.push('Οφειλέτες: ' + pairs.join(' | '));
       var flTxt = d.FloorRawValue ? String(d.FloorRawValue).replace(/\s*plus$/i, '+').trim() : '';
@@ -174,6 +175,6 @@
     });
     return { aoa: out, review: review, stats: st };
   }
-  var api = { upper: upper, convert: convert, COLS: COLS, norm: norm };
+  var api = { fnv: fnv, upper: upper, convert: convert, COLS: COLS, norm: norm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ImportConvert = api;
 })(typeof window !== 'undefined' ? window : this);
