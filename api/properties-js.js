@@ -286,6 +286,9 @@ function greekAd(d) {
   return '';
 }
 
+function stripEnergyNote(t) {
+  return String(t || '').replace(/ενεργειακ[όο]\s+πιστοποιητικ[όο]\s*:?\s*δεν\s+απαιτε[ιί]ται\.?/gi, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,])/g, '$1').trim();
+}
 function convert(p, det, pt) {
   const deal = p.aimId === 3 ? 'auction' : p.aimId === 2 ? 'rent' : 'sale';
   const type = mapType(p);
@@ -306,7 +309,8 @@ function convert(p, det, pt) {
   const park = num(p.totalParkings); if (park) o.parking = park;
   const ad = greekAd(d);
   const more = cleanText(d.description, d.office);
-  const texts = [ad, more].filter(Boolean);
+  /* πλειστηριασμοί: μόνο η δική μας περιγραφή (AdGr)· αν λείπει, φτιάχνεται καθαρή από τα στοιχεία — όχι η αυτόματη του iList */
+  const texts = (deal === 'auction' ? [ad] : [ad, more]).filter(Boolean).map(stripEnergyNote).filter(Boolean);
   o.desc = texts.length ? texts.join('\n\n') : greekDesc(o, d, p);
   const feat = detectFeat(p, d, texts); if (feat.length) o.feat = feat;
   const lat = parseFloat(pt ? pt.latitude : d.latitude), lng = parseFloat(pt ? pt.longitude : d.longitude);
@@ -356,7 +360,9 @@ module.exports = async (req, res) => {
       const det = row.id ? await call(DETAIL_PATH(row.id)) : {};
       const shape = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Array.isArray(v) ? 'array(' + v.length + ')' : v === null ? 'null' : typeof v]));
       const codeLike = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => /code|ref|numb|num$|cod|serial|sku|erp|external|public/i.test(k) && (typeof v !== 'object')).map(([k, v]) => [k, v]));
+      const agentLike = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => /partner|agent|user|consult|assign|employee|broker|office/i.test(k)).map(([k, v]) => [k, v && typeof v === 'object' ? JSON.parse(JSON.stringify(v, (kk, vv) => /mail|phone|mobile|tel/i.test(kk) ? undefined : vv)) : v]));
       const out = {
+        agentLikeInList: agentLike(row), agentLikeInDetail: agentLike(det),
         propertyId: row.id, pickedCode: pickCode(row, det) || '(δεν βρέθηκε: θα φαίνεται το id)',
         listKeys: shape(row), detailKeys: shape(det),
         codeLikeInList: codeLike(row), codeLikeInDetail: codeLike(det),
