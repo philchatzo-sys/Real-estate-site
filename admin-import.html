@@ -23,30 +23,28 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 </style></head><body><main>
 <div class="card">
 <h1>Εισαγωγή ακινήτων στο iList</h1>
-<p class="s" style="margin-top:-2px">Έκδοση σελίδας: 21/12 · ε (ιστορικό αποστολών, ID συνεργάτη προαιρετικό)</p>
+<p class="s" style="margin-top:-2px">Έκδοση σελίδας: 21/12 · ζ (συνεργάτης Φίλιππος Χατζόπουλος, σταθερά)</p>
 <p class="s">Ανεβάστε το αρχείο λίστας του παρόχου (.xlsb ή .xlsx). Η μετατροπή γίνεται στον browser σας· ελέγχετε τη σύνοψη και μετά στέλνετε στο iList.</p>
 <label for="pv">Πάροχος</label>
 <select id="pv"><option>DoValue</option><option>Alsvit Ελεύθερα</option><option>Orizory REOS</option><option>Intrum Auctions</option><option>Intrum REOS</option><option value="__other">Άλλος…</option></select>
 <input id="pvo" placeholder="Όνομα παρόχου" hidden style="margin-top:6px">
 <label for="fl">Αρχείο λίστας</label><input id="fl" type="file" accept=".xlsb,.xlsx,.xls">
 <label>Κανόνες εισαγωγής</label>
-<label for="pid">ID συνεργάτη στο iList (Φίλιππος Χατζόπουλος)</label>
-<input id="pid" type="number" min="1" placeholder="π.χ. 12345" style="max-width:200px">
-<label class="cb"><input type="checkbox" id="r1"> Μόνο eAuction (εξαιρούνται τα «ΔΔΔ»). Σε κάθε περίπτωση εξαιρούνται οι αναστολές και ό,τι δεν είναι «Αναρτημένος»</label>
 <label class="cb"><input type="checkbox" id="r2" checked> Όχι εξ αδιαιρέτου, δικαίωμα υψούν/κατασκευής, ψιλή κυριότητα, επικαρπία</label>
 <label class="cb"><input type="checkbox" id="r3" checked> Όχι ελλιπή βασικά στοιχεία (τύπος, τιμή, εμβαδόν, συντεταγμένες, διεύθυνση, περιοχή)</label>
 <label class="cb"><input type="checkbox" id="r7" checked> Όχι αποθήκες και parking / θέσεις στάθμευσης</label>
 <label class="cb"><input type="checkbox" id="r4" checked> Όχι προσεγγιστική θέση στον χάρτη</label>
 <label class="cb">Ελάχιστη τιμή για οικιστικά (€) — επαγγελματικά και γη χωρίς όριο <input type="number" id="r5" value="180000" min="0" step="1000" style="width:130px;margin-left:8px"></label>
 <label class="cb"><input type="checkbox" id="r6"> Ανέβασε ξανά και όσα έχουν ήδη σταλεί αμετάβλητα</label>
-<button id="conv" disabled>1. Μετατροπή</button>
+<button id="conv" disabled>1. Μετατροπή</button><button class="sec" id="clr" type="button">Καθαρισμός ιστορικού αποστολών</button>
+<p id="regn" class="s" style="margin-top:10px"></p>
 <div id="m1" class="msg"></div>
 </div>
 
 <div class="card" id="res" hidden>
 <h2>Σύνοψη</h2>
 <div class="grid" id="stats"></div>
-<button class="sec" id="dl">Λήψη Excel για έλεγχο</button><button class="sec" id="clr">Καθαρισμός ιστορικού αποστολών</button> <span id="regn" class="s"></span>
+<button class="sec" id="dl">Λήψη Excel για έλεγχο</button>
 <h2 style="margin-top:20px">Για έλεγχο <span id="rvn"></span></h2>
 <p class="s">Όσα εξαιρέθηκαν (δεν θα σταλούν) και όσα εισάγονται με παρατήρηση.</p>
 <div class="scroll"><table id="rv"></table></div>
@@ -63,14 +61,14 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="import-convert.js"></script>
 <script>
+var PARTNER_ID=116638; /* ΦΙΛΙΠΠΟΣ ΧΑΤΖΟΠΟΥΛΟΣ — σταθερό */
 var $=function(i){return document.getElementById(i)}, R=null, fileName='';
 function show(id,t,cls){var e=$(id);e.style.display='block';e.className='msg '+cls;e.textContent=t}
 function provider(){return $('pv').value==='__other'?$('pvo').value.trim():$('pv').value}
 $('pv').onchange=function(){$('pvo').hidden=$('pv').value!=='__other'};
 $('fl').onchange=function(){$('conv').disabled=!$('fl').files[0];R=null;$('res').hidden=$('snd').hidden=true};
-try{$('pw').value=sessionStorage.getItem('imppw')||'';$('pid').value=localStorage.getItem('imppid2')||''}catch(e){}
+try{$('pw').value=sessionStorage.getItem('imppw')||''}catch(e){}
 $('r6').onchange=function(){if(R)paint()};
-$('pid').onchange=function(){try{localStorage.setItem('imppid2',$('pid').value)}catch(e){}}
 var REG_KEY='impreg';
 function regLoad(){try{return JSON.parse(localStorage.getItem(REG_KEY)||'{}')}catch(e){return{}}}
 function regSave(r){try{localStorage.setItem(REG_KEY,JSON.stringify(r))}catch(e){}}
@@ -91,7 +89,7 @@ function wbBlob(aoa,review){
 $('conv').onclick=function(){
   var f=$('fl').files[0],pv=provider();if(!f)return;if(!pv){show('m1','Γράψτε το όνομα του παρόχου.','err');return}
   if(typeof XLSX==='undefined'){show('m1','Δεν φορτώθηκε η βιβλιοθήκη ανάγνωσης Excel (έλεγχος σύνδεσης).','err');return}
-  var pidv=parseInt($('pid').value,10)||0;if(!pidv&&!confirm('Δεν έχει δοθεί ID συνεργάτη. Τα ακίνητα θα μπουν χωρίς συνεργάτη και ίσως δεν δημοσιεύονται μαζικά. Συνέχεια;'))return;
+  var pidv=PARTNER_ID;
   show('m1','Διαβάζω το αρχείο…','info');$('conv').disabled=true;fileName=f.name;
   var rd=new FileReader();rd.onload=function(){setTimeout(function(){try{
     var wb=XLSX.read(new Uint8Array(rd.result),{type:'array'});var ws=wb.Sheets[wb.SheetNames[0]];
@@ -105,7 +103,7 @@ $('conv').onclick=function(){
     }
     var rows=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});
     if(!rows.length||!('UniqueCode' in rows[0])){show('m1','Δεν αναγνωρίστηκε η μορφή. Λείπει η στήλη UniqueCode (μορφή Auction Tracker).','err');$('conv').disabled=false;return}
-    R=ImportConvert.convert(rows,{provider:pv,partnerId:pidv,today:today(),rules:{onlyEauction:$('r1').checked,noPartial:$('r2').checked,noIncomplete:$('r3').checked,noApprox:$('r4').checked,noStorage:$('r7').checked,minResPrice:+$('r5').value||0}});paint();
+    R=ImportConvert.convert(rows,{provider:pv,partnerId:pidv,today:today(),rules:{noPartial:$('r2').checked,noIncomplete:$('r3').checked,noApprox:$('r4').checked,noStorage:$('r7').checked,minResPrice:+$('r5').value||0}});paint();
     show('m1','Η μετατροπή ολοκληρώθηκε. Δείτε τη σύνοψη παρακάτω.','ok');
   }catch(e){show('m1','Σφάλμα ανάγνωσης: '+e.message,'err')}$('conv').disabled=false},30)};
   rd.readAsArrayBuffer(f)};
@@ -117,7 +115,8 @@ function paint(){
   $('rv').innerHTML='<tr><th>Κωδικός</th><th>Περιοχή</th><th>Ενέργεια</th><th>Σημείωση</th></tr>'+R.review.slice(0,400).map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[3])+'</td><td>'+esc(r[4])+'</td></tr>'}).join('')+(R.review.length>400?'<tr><td colspan="4">… και '+(R.review.length-400)+' ακόμη (στο Excel προς λήψη)</td></tr>':'');
   $('res').hidden=false;$('snd').hidden=R.send.length<2;
 }
-$('clr').onclick=function(){if(confirm('Να σβηστεί το ιστορικό αποστολών; Την επόμενη φορά όλα τα ακίνητα θα θεωρηθούν νέα.')){regSave({});if(R)paint();else $('regn').textContent='Το ιστορικό καθαρίστηκε.'}};
+(function(){var n=Object.keys(regLoad()).length;$('regn').textContent='Ιστορικό: '+n+' ακίνητα που έχουν σταλεί από αυτόν τον browser.'})();
+$('clr').onclick=function(){if(confirm('Να σβηστεί το ιστορικό αποστολών; Την επόμενη φορά όλα τα ακίνητα θα θεωρηθούν νέα.')){regSave({});if(R)paint();else $('regn').textContent='Ιστορικό: 0 ακίνητα.'}};
 $('dl').onclick=function(){if(!R)return;var a=document.createElement('a');a.href=URL.createObjectURL(wbBlob(R.aoa,R.review));a.download='ilist-import-'+provider().toLowerCase().replace(/\W+/g,'')+'-'+today()+'.xlsx';a.click()};
 $('send').onclick=async function(){
   if(!R)return;var pw=$('pw').value;if(!pw){show('m2','Γράψτε τον κωδικό.','err');return}
