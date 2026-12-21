@@ -57,18 +57,39 @@
   }
   function money(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function moneyEn(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function sqmTxt(n, dec) { n = +n; var r = n >= 100 ? String(Math.round(n)) : String(Math.round(n * 10) / 10); return dec ? r.replace('.', ',') : r; }
+  function floorSentence(f) {
+    var t = norm(f); if (!t) return '';
+    var fx = { 'ισογειο': 'στο ισόγειο', 'υπογειο': 'στο υπόγειο', 'ημιυπογειο': 'στο ημιυπόγειο', 'ημιωροφοσ': 'στον ημιόροφο', 'υπερυψωμενο ισογειο': 'στο υπερυψωμένο ισόγειο' };
+    if (fx[t]) return fx[t];
+    var m = t.match(/^(\d+)(\s*\+)?/); if (!m) return '';
+    return 'στον ' + m[1] + 'ο όροφο' + (m[2] ? ' και άνω' : '');
+  }
+  function floorEnPhrase(f) {
+    var t = norm(f), fx = { 'ισογειο': 'on the ground floor', 'υπογειο': 'in the basement', 'ημιυπογειο': 'in the semi-basement', 'ημιωροφοσ': 'on the mezzanine', 'υπερυψωμενο ισογειο': 'on the elevated ground floor' };
+    if (fx[t]) return fx[t];
+    var m = t.match(/^(\d+)(\s*\+)?/); if (!m) return '';
+    var n = +m[1], sfx = n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th';
+    return 'on the ' + n + sfx + ' floor' + (m[2] ? ' or above' : '');
+  }
   function describe(o) {
-    var how = o.reos ? 'προς πώληση.' : 'προς πώληση μέσω πλειστηριασμού.', howEn = o.reos ? 'for sale.' : 'for sale by auction.';
-    var t = TNAME[o.sub] || ['Ακίνητο', 'Property'], where = o.area || o.muni || '', muniTxt = o.muni && o.area && norm(o.muni) !== norm(o.area) ? ' (Δήμος ' + o.muni + ')' : '';
-    var sq = String(o.sqm).replace('.', ',').replace(/,00?$/, ''), sqe = String(o.sqm).replace(/\.00?$/, '');
-    var gr = [t[0] + ' ' + sq + ' τ.μ.' + (where ? ' στην περιοχή ' + where + muniTxt : '') + ', ' + how];
-    var en = [t[1] + ' of ' + sqe + ' sq.m.' + (where ? ' in ' + where : '') + ', ' + howEn];
-    if (o.floor) { gr.push('Όροφος: ' + o.floor + '.'); en.push('Floor: ' + floorEn(o.floor) + '.'); }
-    if (o.year) { gr.push('Έτος κατασκευής: ' + o.year + '.'); en.push('Year built: ' + o.year + '.'); }
-    gr.push((o.reos ? 'Τιμή: ' : 'Τιμή εκκίνησης: ') + money(o.price) + ' €.'); en.push((o.reos ? 'Price: €' : 'Starting price: €') + moneyEn(o.price) + '.');
-    gr.push('Για πληροφορίες και υποστήριξη επικοινωνήστε με το Realteg Real Estate.');
-    en.push('For information and support, contact Realteg Real Estate.');
-    return [gr.join(' '), en.join(' ')];
+    var t = TNAME[o.sub] || ['Ακίνητο', 'Property'], where = o.area || o.muni || '';
+    var muni = o.muni && o.area && norm(o.muni) !== norm(o.area) ? ' (Δήμος ' + o.muni + ')' : '';
+    var land = o.sub === 21 || o.sub === 22 || o.sub === 31 || o.sub === 32, parking = o.sub === 24;
+    var gr = [], en = [];
+    gr.push(t[0] + ' ' + sqmTxt(o.sqm, true) + ' τ.μ. προς πώληση' + (o.reos ? '' : ' μέσω πλειστηριασμού') + (where ? ', στην περιοχή ' + where + muni : '') + '.');
+    en.push(sqmTxt(o.sqm) + ' sq.m. ' + t[1].toLowerCase() + ' for sale' + (o.reos ? '' : ' by auction') + (where ? ' in ' + where : '') + '.');
+    var detached = o.sub === 4 || o.sub === 5 || o.sub === 8 || o.sub === 18;
+    var fs = !land && !parking && !detached ? floorSentence(o.floor) : '', fe = fs ? floorEnPhrase(o.floor) : '', yr = !land && !parking && o.year;
+    if (fs && yr) { gr.push('Βρίσκεται ' + fs + ' και κατασκευάστηκε το ' + o.year + '.'); en.push('It is located ' + fe + ' and was built in ' + o.year + '.'); }
+    else if (fs) { gr.push('Βρίσκεται ' + fs + '.'); en.push('It is located ' + fe + '.'); }
+    else if (yr) { gr.push('Κατασκευάστηκε το ' + o.year + '.'); en.push('Built in ' + o.year + '.'); }
+    var pp = !parking && o.sqm > 0 ? Math.round(o.price / o.sqm / 10) * 10 : 0;
+    gr.push((o.reos ? 'Η τιμή πώλησης είναι ' : 'Η τιμή εκκίνησης του πλειστηριασμού είναι ') + money(o.price) + ' €' + (pp ? ' (περίπου ' + money(pp) + ' €/τ.μ.)' : '') + '.');
+    en.push((o.reos ? 'The sale price is €' : 'The starting auction price is €') + moneyEn(o.price) + (pp ? ' (approx. €' + moneyEn(pp) + '/sq.m.)' : '') + '.');
+    gr.push('Για πληροφορίες' + (o.reos ? '' : ' και υποστήριξη στη διαδικασία συμμετοχής') + ' επικοινωνήστε με τη Realteg Real Estate.');
+    en.push('For information' + (o.reos ? '' : ' and support with the bidding process') + ', please contact Realteg Real Estate.');
+    return [gr.join('\n\n'), en.join('\n\n')];
   }
   var EXCL_RX = /εξ αδιαιρετου|δικαιωμα υψουν|ψιλη κυριοτητα|επικαρπια|δικαιωμα κατασκευ/;
   function upper(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); }
@@ -84,7 +105,7 @@
     opts = opts || {}; var provider = (opts.provider || 'DoValue').trim(), today = opts.today || iso(new Date());
     var reos = /reos/i.test(provider);
     var O = { onlyEauction: false, noPartial: true, noIncomplete: true, noApprox: true, minResPrice: 180000 }; for (var ok in opts.rules || {}) O[ok] = opts.rules[ok];
-    var out = [TPL[0], TPL[1], TPL[2]], review = [], st = { total: 0, air: 0, imported: 0, suspended: 0, notEauction: 0, partial: 0, expired: 0, missing: 0, approxOut: 0, lowPrice: 0, guessed: 0, approx: 0, bundles: 0 };
+    var out = [TPL[0]], review = [], st = { total: 0, air: 0, imported: 0, suspended: 0, notEauction: 0, partial: 0, expired: 0, missing: 0, approxOut: 0, lowPrice: 0, guessed: 0, approx: 0, bundles: 0 };
     var cnt = {}; rows.forEach(function (d) { cnt[d.UniqueCode] = (cnt[d.UniqueCode] || 0) + 1; });
     var used = {};
     rows.forEach(function (d) {
