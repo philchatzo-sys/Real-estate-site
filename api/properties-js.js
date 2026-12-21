@@ -356,7 +356,7 @@ module.exports = async (req, res) => {
       const j = await call('/properties/search', { method: 'POST', body: {}, query: { page: 1 } });
       const rows = Array.isArray(j) ? j : (j.data || []);
       const id = String(req.query.id || '').replace(/\D/g, '');
-      const row = rows.find(r => String(r.id) === id) || rows[0] || {};
+      const row = rows.find(r => String(r.id) === id) || (id ? { id } : rows[0]) || {};   // με id: ζητάμε απευθείας το ακίνητο, ακόμη κι αν δεν είναι στην 1η σελίδα
       const det = row.id ? await call(DETAIL_PATH(row.id)) : {};
       const shape = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, Array.isArray(v) ? 'array(' + v.length + ')' : v === null ? 'null' : typeof v]));
       const codeLike = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => /code|ref|numb|num$|cod|serial|sku|erp|external|public/i.test(k) && (typeof v !== 'object')).map(([k, v]) => [k, v]));
