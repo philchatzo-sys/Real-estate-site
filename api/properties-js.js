@@ -286,6 +286,33 @@ function greekAd(d) {
   return '';
 }
 
+/* Φιλική περιγραφή πλειστηριασμού από τα δομημένα στοιχεία (ίδια δομή με τη σελίδα εισαγωγής). Δεν εξαρτάται από το κείμενο του iList. */
+function auctionDesc(o) {
+  const nrm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const sq = o.sqm >= 100 ? String(Math.round(o.sqm)) : String(Math.round(o.sqm * 10) / 10).replace('.', ',');
+  const name = o.sub || (o.type === 'Γη' ? 'Οικόπεδο' : o.type === 'Επαγγελματικά' ? 'Επαγγελματικός χώρος' : 'Ακίνητο');
+  const sub = nrm(name);
+  const land = /οικοπεδο|αγροτεμαχιο|εκταση|χωραφι/.test(sub) || o.type === 'Γη', parking = /parking|παρκινγκ|σταθμευσ/.test(sub);
+  const detached = /μονοκατοικια|βιλα|κτιριο/.test(sub);
+  const out = [name + (o.sqm ? ' ' + sq + ' τ.μ.' : '') + ' προς πώληση μέσω πλειστηριασμού' + (o.area ? ', στην περιοχή ' + o.area : '') + '.'];
+  let fl = '';
+  if (!land && !parking && !detached) {
+    const f = nrm(o.floor), fx = { 'ισογειο': 'στο ισόγειο', 'υπογειο': 'στο υπόγειο', 'ημιυπογειο': 'στο ημιυπόγειο', 'ημιοροφοσ': 'στον ημιόροφο', 'ημιοροφος': 'στον ημιόροφο' };
+    const m = f.match(/^(\d+)(\s*\+)?/);
+    fl = fx[f] || (m ? 'στον ' + m[1] + 'ο όροφο' + (m[2] ? ' και άνω' : '') : '');
+  }
+  const yr = !land && !parking && o.year;
+  if (fl && yr) out.push('Βρίσκεται ' + fl + ' και κατασκευάστηκε το ' + o.year + '.');
+  else if (fl) out.push('Βρίσκεται ' + fl + '.');
+  else if (yr) out.push('Κατασκευάστηκε το ' + o.year + '.');
+  if (o.price > 0) {
+    const pp = !parking && o.sqm > 0 ? Math.round(o.price / o.sqm / 10) * 10 : 0;
+    out.push('Η τιμή εκκίνησης του πλειστηριασμού είναι ' + money(o.price) + ' €' + (pp ? ' (περίπου ' + money(pp) + ' €/τ.μ.)' : '') + '.');
+  }
+  out.push('Για πληροφορίες και υποστήριξη στη διαδικασία συμμετοχής επικοινωνήστε με τη Realteg Real Estate.');
+  return out.join('\n\n');
+}
 function stripEnergyNote(t) {
   return String(t || '').replace(/ενεργειακ[όο]\s+πιστοποιητικ[όο]\s*:?\s*δεν\s+απαιτε[ιί]ται\.?/gi, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,])/g, '$1').trim();
 }
@@ -311,7 +338,7 @@ function convert(p, det, pt) {
   const more = cleanText(d.description, d.office);
   /* πλειστηριασμοί: μόνο η δική μας περιγραφή (AdGr)· αν λείπει, φτιάχνεται καθαρή από τα στοιχεία — όχι η αυτόματη του iList */
   const texts = (deal === 'auction' ? [ad] : [ad, more]).filter(Boolean).map(stripEnergyNote).filter(Boolean);
-  o.desc = texts.length ? texts.join('\n\n') : greekDesc(o, d, p);
+  o.desc = deal === 'auction' ? auctionDesc(o) : (texts.length ? texts.join('\n\n') : greekDesc(o, d, p));
   const feat = detectFeat(p, d, texts); if (feat.length) o.feat = feat;
   const lat = parseFloat(pt ? pt.latitude : d.latitude), lng = parseFloat(pt ? pt.longitude : d.longitude);
   if (!isNaN(lat) && !isNaN(lng)) { o.lat = lat; o.lng = lng; }
@@ -420,7 +447,7 @@ module.exports = async (req, res) => {
     report.byType = list.reduce((m, x) => (m[x.type] = (m[x.type] || 0) + 1, m), {}); report.withCoords = list.filter(x => x.lat).length;
     if (debug) { res.setHeader('Content-Type', 'application/json; charset=utf-8'); return res.status(200).send(JSON.stringify(report, null, 2)); }
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=60');
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=60');
     return res.status(200).send(
       '(function(){var L=' + JSON.stringify(list).replace(/</g, '\\u003c') + ';PROPERTIES.length=0;L.forEach(function(x){PROPERTIES.push(x)});window.ILIST_LIVE=true;})();'
     );
