@@ -23,7 +23,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 </style></head><body><main>
 <div class="card">
 <h1>Εισαγωγή ακινήτων στο iList</h1>
-<p class="s" style="margin-top:-2px">Έκδοση σελίδας: 21/12 · δ (ιστορικό αποστολών, ID συνεργάτη προαιρετικό)</p>
+<p class="s" style="margin-top:-2px">Έκδοση σελίδας: 21/12 · ε (ιστορικό αποστολών, ID συνεργάτη προαιρετικό)</p>
 <p class="s">Ανεβάστε το αρχείο λίστας του παρόχου (.xlsb ή .xlsx). Η μετατροπή γίνεται στον browser σας· ελέγχετε τη σύνοψη και μετά στέλνετε στο iList.</p>
 <label for="pv">Πάροχος</label>
 <select id="pv"><option>DoValue</option><option>Alsvit Ελεύθερα</option><option>Orizory REOS</option><option>Intrum Auctions</option><option>Intrum REOS</option><option value="__other">Άλλος…</option></select>
@@ -35,6 +35,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 <label class="cb"><input type="checkbox" id="r1"> Μόνο eAuction (εξαιρούνται τα «ΔΔΔ»). Σε κάθε περίπτωση εξαιρούνται οι αναστολές και ό,τι δεν είναι «Αναρτημένος»</label>
 <label class="cb"><input type="checkbox" id="r2" checked> Όχι εξ αδιαιρέτου, δικαίωμα υψούν/κατασκευής, ψιλή κυριότητα, επικαρπία</label>
 <label class="cb"><input type="checkbox" id="r3" checked> Όχι ελλιπή βασικά στοιχεία (τύπος, τιμή, εμβαδόν, συντεταγμένες, διεύθυνση, περιοχή)</label>
+<label class="cb"><input type="checkbox" id="r7" checked> Όχι αποθήκες και parking / θέσεις στάθμευσης</label>
 <label class="cb"><input type="checkbox" id="r4" checked> Όχι προσεγγιστική θέση στον χάρτη</label>
 <label class="cb">Ελάχιστη τιμή για οικιστικά (€) — επαγγελματικά και γη χωρίς όριο <input type="number" id="r5" value="180000" min="0" step="1000" style="width:130px;margin-left:8px"></label>
 <label class="cb"><input type="checkbox" id="r6"> Ανέβασε ξανά και όσα έχουν ήδη σταλεί αμετάβλητα</label>
@@ -104,14 +105,14 @@ $('conv').onclick=function(){
     }
     var rows=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});
     if(!rows.length||!('UniqueCode' in rows[0])){show('m1','Δεν αναγνωρίστηκε η μορφή. Λείπει η στήλη UniqueCode (μορφή Auction Tracker).','err');$('conv').disabled=false;return}
-    R=ImportConvert.convert(rows,{provider:pv,partnerId:pidv,today:today(),rules:{onlyEauction:$('r1').checked,noPartial:$('r2').checked,noIncomplete:$('r3').checked,noApprox:$('r4').checked,minResPrice:+$('r5').value||0}});paint();
+    R=ImportConvert.convert(rows,{provider:pv,partnerId:pidv,today:today(),rules:{onlyEauction:$('r1').checked,noPartial:$('r2').checked,noIncomplete:$('r3').checked,noApprox:$('r4').checked,noStorage:$('r7').checked,minResPrice:+$('r5').value||0}});paint();
     show('m1','Η μετατροπή ολοκληρώθηκε. Δείτε τη σύνοψη παρακάτω.','ok');
   }catch(e){show('m1','Σφάλμα ανάγνωσης: '+e.message,'err')}$('conv').disabled=false},30)};
   rd.readAsArrayBuffer(f)};
 function paint(){
   applyRegistry();
   var s=R.stats,K=function(n,l,c){return '<div class="k '+(c||'')+'"><b>'+n+'</b><span>'+l+'</span></div>'};
-  $('stats').innerHTML=K(s.total,'γραμμές στο αρχείο')+K(R.send.length-1,'προς αποστολή τώρα','g')+K(R.skipped,'ήδη σταλμένα και αμετάβλητα (παραλείπονται)')+K(s.suspended,'σε αναστολή / μη ενεργά','r')+K(s.notEauction,'όχι eAuction','r')+K(s.partial,'εξ αδιαιρέτου / δικαιώματα','r')+K(s.air,'δικαιώματα «Αέρας»','r')+K(s.lowPrice,'οικιστικά κάτω από το όριο τιμής','r')+K(s.approxOut,'προσεγγιστική θέση (εκτός)','r')+K(s.expired,'ληγμένα','r')+K(s.missing,'ελλιπή (εξαιρέθηκαν)','r')+K(s.guessed,'τύπος από τίτλο')+K(s.approx,'προσεγγιστική θέση')+K(s.bundles,'ακίνητα σε πακέτα');
+  $('stats').innerHTML=K(s.total,'γραμμές στο αρχείο')+K(R.send.length-1,'προς αποστολή τώρα','g')+K(R.skipped,'ήδη σταλμένα και αμετάβλητα (παραλείπονται)')+K(s.suspended,'σε αναστολή / μη ενεργά','r')+K(s.notEauction,'όχι eAuction','r')+K(s.partial,'εξ αδιαιρέτου / δικαιώματα','r')+K(s.storage,'αποθήκες / parking','r')+K(s.air,'δικαιώματα «Αέρας»','r')+K(s.lowPrice,'οικιστικά κάτω από το όριο τιμής','r')+K(s.approxOut,'προσεγγιστική θέση (εκτός)','r')+K(s.expired,'ληγμένα','r')+K(s.missing,'ελλιπή (εξαιρέθηκαν)','r')+K(s.guessed,'τύπος από τίτλο')+K(s.approx,'προσεγγιστική θέση')+K(s.bundles,'ακίνητα σε πακέτα');
   $('rvn').textContent='('+R.review.length+')';
   $('rv').innerHTML='<tr><th>Κωδικός</th><th>Περιοχή</th><th>Ενέργεια</th><th>Σημείωση</th></tr>'+R.review.slice(0,400).map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[3])+'</td><td>'+esc(r[4])+'</td></tr>'}).join('')+(R.review.length>400?'<tr><td colspan="4">… και '+(R.review.length-400)+' ακόμη (στο Excel προς λήψη)</td></tr>':'');
   $('res').hidden=false;$('snd').hidden=R.send.length<2;
