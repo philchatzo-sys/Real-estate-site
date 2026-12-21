@@ -139,7 +139,7 @@
       var v = {
         RefId: ref, IsDeleted: 0, AimId: reos ? 1 : 3, CategoryId: sb.v[0], SubCategoryId: sb.v[1], Price: price, SqrMeters: sqm, EnergyClassId: 10,
         Latitude: ll[0], Longitude: ll[1], Latitude2: ll[0], Longitude2: ll[1], FloorId: fl,
-        HomeownerDebtor: names.join('; ') || null, SourceId: 39,
+        HomeownerDebtor: names.join('; ') || null, SourceId: 39, PartnerId: opts.partnerId || null,
         AuctionSourceId: reos ? null : norm(status).replace(/ /g, '').indexOf('eauction') === 0 ? 1 : null,
         AuctionCode: reos ? null : code, AuctionDate: reos ? null : date || null, AuctionInfo: d.KAEK ? 'ΚΑΕΚ: ' + d.KAEK : null,
         ConstructionYear: d.ConstructionYear ? parseInt(d.ConstructionYear, 10) || null : null,

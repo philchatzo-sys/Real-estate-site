@@ -29,6 +29,8 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 <input id="pvo" placeholder="Όνομα παρόχου" hidden style="margin-top:6px">
 <label for="fl">Αρχείο λίστας</label><input id="fl" type="file" accept=".xlsb,.xlsx,.xls">
 <label>Κανόνες εισαγωγής</label>
+<label for="pid">ID συνεργάτη στο iList (Φίλιππος Χατζόπουλος)</label>
+<input id="pid" type="number" min="1" value="2766923" placeholder="π.χ. 12345" style="max-width:200px">
 <label class="cb"><input type="checkbox" id="r1"> Μόνο eAuction (εξαιρούνται τα «ΔΔΔ»). Σε κάθε περίπτωση εξαιρούνται οι αναστολές και ό,τι δεν είναι «Αναρτημένος»</label>
 <label class="cb"><input type="checkbox" id="r2" checked> Όχι εξ αδιαιρέτου, δικαίωμα υψούν/κατασκευής, ψιλή κυριότητα, επικαρπία</label>
 <label class="cb"><input type="checkbox" id="r3" checked> Όχι ελλιπή βασικά στοιχεία (τύπος, τιμή, εμβαδόν, συντεταγμένες, διεύθυνση, περιοχή)</label>
@@ -63,7 +65,8 @@ function show(id,t,cls){var e=$(id);e.style.display='block';e.className='msg '+c
 function provider(){return $('pv').value==='__other'?$('pvo').value.trim():$('pv').value}
 $('pv').onchange=function(){$('pvo').hidden=$('pv').value!=='__other'};
 $('fl').onchange=function(){$('conv').disabled=!$('fl').files[0];R=null;$('res').hidden=$('snd').hidden=true};
-try{$('pw').value=sessionStorage.getItem('imppw')||''}catch(e){}
+try{$('pw').value=sessionStorage.getItem('imppw')||'';$('pid').value=localStorage.getItem('imppid')||'2766923'}catch(e){}
+$('pid').onchange=function(){try{localStorage.setItem('imppid',$('pid').value)}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function wbBlob(aoa,review){
@@ -74,19 +77,21 @@ function wbBlob(aoa,review){
 $('conv').onclick=function(){
   var f=$('fl').files[0],pv=provider();if(!f)return;if(!pv){show('m1','Γράψτε το όνομα του παρόχου.','err');return}
   if(typeof XLSX==='undefined'){show('m1','Δεν φορτώθηκε η βιβλιοθήκη ανάγνωσης Excel (έλεγχος σύνδεσης).','err');return}
+  var pidv=parseInt($('pid').value,10);if(!(pidv>0)){show('m1','Συμπληρώστε το ID συνεργάτη (Φίλιππος Χατζόπουλος). Χωρίς αυτό τα ακίνητα δεν δημοσιεύονται μαζικά στο iList.','err');return}
   show('m1','Διαβάζω το αρχείο…','info');$('conv').disabled=true;fileName=f.name;
   var rd=new FileReader();rd.onload=function(){setTimeout(function(){try{
     var wb=XLSX.read(new Uint8Array(rd.result),{type:'array'});var ws=wb.Sheets[wb.SheetNames[0]];
     if(wb.SheetNames.indexOf('Template')>=0){
       var tws=wb.Sheets['Template'],aoa=XLSX.utils.sheet_to_json(tws,{header:1,defval:null,raw:true});
       if(aoa.length&&aoa[0][0]==='RefId'){
-        var data=aoa.slice(3).filter(function(r){return r&&r[0]}),n=data.length;
+        var pc=aoa[0].indexOf('PartnerId'),data=aoa.slice(3).filter(function(r){return r&&r[0]}),n=data.length;
+        if(pc>=0)data.forEach(function(r){while(r.length<=pc)r.push(null);if(!r[pc])r[pc]=pidv});
         R={aoa:aoa.slice(0,3).concat(data),review:[],stats:{total:n,imported:n,suspended:0,notEauction:0,partial:0,air:0,lowPrice:0,approxOut:0,expired:0,missing:0,guessed:0,approx:0,bundles:0},ready:true};
         paint();show('m1','Αναγνωρίστηκε έτοιμο αρχείο iList ('+n+' ακίνητα). Δεν γίνεται μετατροπή· ελέγξτε και στείλτε το.','ok');$('conv').disabled=false;return}
     }
     var rows=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});
     if(!rows.length||!('UniqueCode' in rows[0])){show('m1','Δεν αναγνωρίστηκε η μορφή. Λείπει η στήλη UniqueCode (μορφή Auction Tracker).','err');$('conv').disabled=false;return}
-    R=ImportConvert.convert(rows,{provider:pv,today:today(),rules:{onlyEauction:$('r1').checked,noPartial:$('r2').checked,noIncomplete:$('r3').checked,noApprox:$('r4').checked,minResPrice:+$('r5').value||0}});paint();
+    R=ImportConvert.convert(rows,{provider:pv,partnerId:pidv,today:today(),rules:{onlyEauction:$('r1').checked,noPartial:$('r2').checked,noIncomplete:$('r3').checked,noApprox:$('r4').checked,minResPrice:+$('r5').value||0}});paint();
     show('m1','Η μετατροπή ολοκληρώθηκε. Δείτε τη σύνοψη παρακάτω.','ok');
   }catch(e){show('m1','Σφάλμα ανάγνωσης: '+e.message,'err')}$('conv').disabled=false},30)};
   rd.readAsArrayBuffer(f)};
