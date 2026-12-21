@@ -30,7 +30,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 <label for="fl">Αρχείο λίστας</label><input id="fl" type="file" accept=".xlsb,.xlsx,.xls">
 <label>Κανόνες εισαγωγής</label>
 <label for="pid">ID συνεργάτη στο iList (Φίλιππος Χατζόπουλος)</label>
-<input id="pid" type="number" min="1" value="2766923" placeholder="π.χ. 12345" style="max-width:200px">
+<input id="pid" type="number" min="1" placeholder="π.χ. 12345" style="max-width:200px">
 <label class="cb"><input type="checkbox" id="r1"> Μόνο eAuction (εξαιρούνται τα «ΔΔΔ»). Σε κάθε περίπτωση εξαιρούνται οι αναστολές και ό,τι δεν είναι «Αναρτημένος»</label>
 <label class="cb"><input type="checkbox" id="r2" checked> Όχι εξ αδιαιρέτου, δικαίωμα υψούν/κατασκευής, ψιλή κυριότητα, επικαρπία</label>
 <label class="cb"><input type="checkbox" id="r3" checked> Όχι ελλιπή βασικά στοιχεία (τύπος, τιμή, εμβαδόν, συντεταγμένες, διεύθυνση, περιοχή)</label>
@@ -65,8 +65,8 @@ function show(id,t,cls){var e=$(id);e.style.display='block';e.className='msg '+c
 function provider(){return $('pv').value==='__other'?$('pvo').value.trim():$('pv').value}
 $('pv').onchange=function(){$('pvo').hidden=$('pv').value!=='__other'};
 $('fl').onchange=function(){$('conv').disabled=!$('fl').files[0];R=null;$('res').hidden=$('snd').hidden=true};
-try{$('pw').value=sessionStorage.getItem('imppw')||'';$('pid').value=localStorage.getItem('imppid')||'2766923'}catch(e){}
-$('pid').onchange=function(){try{localStorage.setItem('imppid',$('pid').value)}catch(e){}}
+try{$('pw').value=sessionStorage.getItem('imppw')||'';$('pid').value=localStorage.getItem('imppid2')||''}catch(e){}
+$('pid').onchange=function(){try{localStorage.setItem('imppid2',$('pid').value)}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function wbBlob(aoa,review){
@@ -84,9 +84,9 @@ $('conv').onclick=function(){
     if(wb.SheetNames.indexOf('Template')>=0){
       var tws=wb.Sheets['Template'],aoa=XLSX.utils.sheet_to_json(tws,{header:1,defval:null,raw:true});
       if(aoa.length&&aoa[0][0]==='RefId'){
-        var pc=aoa[0].indexOf('PartnerId'),data=aoa.slice(3).filter(function(r){return r&&r[0]}),n=data.length;
-        if(pc>=0)data.forEach(function(r){while(r.length<=pc)r.push(null);if(!r[pc])r[pc]=pidv});
-        R={aoa:aoa.slice(0,3).concat(data),review:[],stats:{total:n,imported:n,suspended:0,notEauction:0,partial:0,air:0,lowPrice:0,approxOut:0,expired:0,missing:0,guessed:0,approx:0,bundles:0},ready:true};
+        var pc=aoa[0].indexOf('PartnerId'),data=aoa.slice(1).filter(function(r){return r&&r[0]&&r[0]!=='string'&&r[0]!=='Mandatory'&&String(r[0]).indexOf('ΕΠΕΞΗΓΗΣΗ')<0}),n=data.length;
+        if(pc>=0)data.forEach(function(r){while(r.length<=pc)r.push(null);r[pc]=pidv});
+        R={aoa:[aoa[0]].concat(data),review:[],stats:{total:n,imported:n,suspended:0,notEauction:0,partial:0,air:0,lowPrice:0,approxOut:0,expired:0,missing:0,guessed:0,approx:0,bundles:0},ready:true};
         paint();show('m1','Αναγνωρίστηκε έτοιμο αρχείο iList ('+n+' ακίνητα). Δεν γίνεται μετατροπή· ελέγξτε και στείλτε το.','ok');$('conv').disabled=false;return}
     }
     var rows=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});
