@@ -55,7 +55,7 @@ function draw(){
     ['Τιμή ανά τ.μ.', p => { const v = pp(p); return v ? `<span class="${v === best ? 'cmp-best' : ''}">${eur(v)}/τ.μ.${v === best ? ' ★' : ''}</span>` : '-'; }],
     ['Τύπος', p => esc(typeLabel(p))],
     ['Περιοχή', p => esc(p.area)],
-    ['Επιφάνεια', p => p.sqm ? p.sqm + ' τ.μ.' : '-'],
+    ['Επιφάνεια', p => p.sqm ? sqmF(p.sqm) + ' τ.μ.' : '-'],
     ['Υπνοδωμάτια', p => p.beds || '-'],
     ['Μπάνια', p => p.baths || '-'],
     ['Όροφος', p => p.floor && p.floor !== '-' ? esc(p.floor) : '-'],

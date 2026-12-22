@@ -126,7 +126,7 @@ function popupHTML(p){
     ${priceBlock(p)}
     ${ppsqmText(p) ? `<div class="ppsqm">${ppsqmText(p)}</div>` : ''}
     <div class="t">${esc(p.title)}</div>
-    <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)} · ${p.sqm} τ.μ.</div>
+    <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)} · ${sqmF(p.sqm)} τ.μ.</div>
     <a class="btn btn-blue btn-sm" href="${propUrl(p)}" target="_blank" rel="noopener">Δείτε το ακίνητο</a></div>`;
 }
 function flashCard(id){
@@ -223,7 +223,7 @@ const QDEF = {
   price:{ title:'Τιμή', min:'#sPmin', max:'#sPmax', key:['pmin','pmax'], unit:'€' },
   size:{ title:'Μέγεθος', min:'#sSmin', max:'#sSmax', key:['smin','smax'], unit:'τ.μ.' }
 };
-const qNum = (n, unit) => { if (unit !== '€') return new Intl.NumberFormat('el-GR').format(n) + 'τ.μ.';
+const qNum = (n, unit) => { if (unit !== '€') return (unit === 'τ.μ.' ? sqmF(n) : new Intl.NumberFormat('el-GR').format(n)) + 'τ.μ.';
   if (n >= 1e6) return '€' + (n / 1e6).toLocaleString('el-GR', {maximumFractionDigits:2}) + 'εκ.';
   if (n >= 10000) return '€' + (n / 1000).toLocaleString('el-GR', {maximumFractionDigits:1}) + 'χιλ.'; return '€' + new Intl.NumberFormat('el-GR').format(n); };
 const qRange = (lo, hi, unit) => lo && hi ? `${qNum(lo, unit)} - ${qNum(hi, unit)}` : hi ? `Έως ${qNum(hi, unit)}` : lo ? `Άνω των ${qNum(lo, unit)}` : '';

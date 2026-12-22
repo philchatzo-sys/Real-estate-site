@@ -138,7 +138,7 @@ if (!p){
   const ppsqm = p.sqm > 0 && p.deal !== 'rent' ? Math.round(p.price / p.sqm) : null;
   const ppsqmLabel = p.deal === 'auction' ? 'Τιμή εκκίνησης ανά τ.μ.' : (p.deal === 'rent' ? 'Μίσθωμα ανά τ.μ.' : 'Τιμή ανά τ.μ.');
   const spec = [
-    showCode(p) ? ['Κωδικός', codeOf(p)] : null, ['Κατηγορία', DEALS[p.deal].label], ['Τύπος', typeLabel(p)], ['Περιοχή', p.area], ['Επιφάνεια', p.sqm + ' τ.μ.'], ppsqm ? [ppsqmLabel, eur(ppsqm) + '/τ.μ.' + (p.deal === 'rent' ? ' τον μήνα' : '')] : null,
+    showCode(p) ? ['Κωδικός', codeOf(p)] : null, ['Κατηγορία', DEALS[p.deal].label], ['Τύπος', typeLabel(p)], ['Περιοχή', p.area], ['Επιφάνεια', sqmF(p.sqm) + ' τ.μ.'], ppsqm ? [ppsqmLabel, eur(ppsqm) + '/τ.μ.' + (p.deal === 'rent' ? ' τον μήνα' : '')] : null,
     p.beds ? ['Υπνοδωμάτια', p.beds] : null, p.baths ? ['Μπάνια', p.baths] : null,
     p.floor && p.floor !== '-' ? ['Όροφος', p.floor] : null, p.year ? ['Έτος κατασκευής', p.year] : null,
     p.deal !== 'auction' && p.energy && p.energy !== '-' ? ['Ενεργειακή κλάση', p.energy] : null

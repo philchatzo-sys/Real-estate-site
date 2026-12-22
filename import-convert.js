@@ -158,6 +158,8 @@
       var nt = ['Συνεργάτης: ' + provider];
       if (d.Portfolio) nt.push('Portfolio: ' + d.Portfolio);
       if (d.Tags) nt.push('Ιδιότητα: ' + String(d.Tags).split('||').join(', '));
+      var lk = ''; Object.keys(d).forEach(function (k) { var x = d[k]; if (!lk && typeof x === 'string' && /^\s*https?:\/\/\S+/i.test(x) && (/eauction/i.test(x) || /link|url|συνδεσμ/i.test(k))) lk = x.trim().split(/\s+/)[0]; });
+      if (lk) nt.push('Σύνδεσμος eAuction: ' + lk);
       if (pairs.length) nt.push('Οφειλέτες: ' + pairs.join(' | '));
       var flTxt = d.FloorRawValue ? String(d.FloorRawValue).replace(/\s*plus$/i, '+').trim() : '';
       var ad = describe({ sub: sb.v[1], sqm: sqm, area: d.Area, muni: d.Municipality, pref: '', floor: flTxt, year: d.ConstructionYear ? parseInt(d.ConstructionYear, 10) || '' : '', price: price, reos: reos });

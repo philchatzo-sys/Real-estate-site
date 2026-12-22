@@ -41,32 +41,56 @@ function googleAdapter(el, o){
     zoomControlOptions:{position:G.ControlPosition.RIGHT_BOTTOM}, gestureHandling:o.scroll === false ? 'cooperative' : 'greedy'
   });
   const info = new G.InfoWindow({maxWidth:260});
-  let markers = {}, clusterer = null, moveCb = null, shape = null;
-  map.addListener('idle', () => moveCb && moveCb());
-  const clusterRender = ({count, position}) => {
-    const d = document.createElement('div'); d.className = 'gm-cluster'; d.textContent = count;
-    return new G.marker.AdvancedMarkerElement({position, content:d, zIndex:1000 + count});
+  let markers = {}, all = [], shown = [], clusterEls = [], moveCb = null, shape = null;
+  const CELL = 52, NOCLUSTER_ZOOM = 15;
+  const mk = p => {
+    if (markers[p.id]) return markers[p.id];
+    const box = document.createElement('div'); box.className = 'gm-pinbox'; box.innerHTML = p.pinHTML;
+    const m = new G.marker.AdvancedMarkerElement({position:{lat:p.lat, lng:p.lng}, content:box, title:p.title});
+    m.addListener('click', () => {
+      info.setContent('<div class="gm-popup">' + p.popupHTML + '</div>');
+      info.open({map, anchor:m});
+      p.onClick && p.onClick();
+    });
+    return markers[p.id] = m;
   };
+  /* Δυναμικός χάρτης: σχεδιάζει μόνο ό,τι φαίνεται στην οθόνη και αραιώνει τους δείκτες στο μικρό ζουμ, χωρίς αριθμούς */
+  function render(){
+    const b = map.getBounds(); if (!b) return;
+    const z = map.getZoom(), sc = 256 * Math.pow(2, z);
+    const ne = b.getNorthEast(), sw = b.getSouthWest();
+    const dLat = (ne.lat() - sw.lat()) * 0.15;
+    let w = sw.lng(), e = ne.lng(), dLng = (e - w) * 0.15; if (e < w) e += 360;
+    const inView = all.filter(p => p.lat >= sw.lat() - dLat && p.lat <= ne.lat() + dLat &&
+      ((p.lng >= w - dLng && p.lng <= e + dLng) || (p.lng + 360 >= w - dLng && p.lng + 360 <= e + dLng)));
+    const cells = {};
+    inView.forEach(p => {
+      let k;
+      if (z >= NOCLUSTER_ZOOM) k = p.id;
+      else {
+        const sn = Math.sin(p.lat * Math.PI / 180);
+        const x = (p.lng + 180) / 360 * sc, y = (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * sc;
+        k = Math.floor(x / CELL) + '_' + Math.floor(y / CELL);
+      }
+      (cells[k] = cells[k] || []).push(p);
+    });
+    const want = {}, newEls = [];
+        Object.keys(cells).forEach(k => {
+      const g = cells[k];
+      want[g[0].id] = 1; const m = mk(g[0]); if (!m.map) m.map = map;   /* ένας δείκτης ανά κελί: όσο κάνεις ζουμ, εμφανίζονται περισσότερα */
+    });
+    Object.keys(markers).forEach(id => { if (!want[id] && markers[id].map) markers[id].map = null; });
+  }
+  map.addListener('idle', () => { render(); moveCb && moveCb(); });
   return {
     provider:'google',
     onMove(cb){ moveCb = cb; },
     setPins(list){
-      list = spreadSame(list);
-      if (clusterer) clusterer.clearMarkers();
+      all = spreadSame(list);
       Object.values(markers).forEach(m => { m.map = null; });
       markers = {};
       info.close();
-      const arr = list.map(p => {
-        const box = document.createElement('div'); box.className = 'gm-pinbox'; box.innerHTML = p.pinHTML;
-        const m = new G.marker.AdvancedMarkerElement({position:{lat:p.lat, lng:p.lng}, content:box, title:p.title});
-        m.addListener('click', () => {
-          info.setContent('<div class="gm-popup">' + p.popupHTML + '</div>');
-          info.open({map, anchor:m});
-          p.onClick && p.onClick();
-        });
-        markers[p.id] = m; return m;
-      });
-      arr.forEach(m => { m.map = map; });
+      render();
     },
     fit(points, opt = {}){
       const maxZoom = opt.maxZoom || 14;

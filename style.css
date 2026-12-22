@@ -823,6 +823,7 @@ body.results-page .top-cta .list-cta{display:inline-flex!important}
 .crumbs-s a{color:var(--blue);text-decoration:none}
 .crumbs-s a:hover{text-decoration:underline}
 .list-pane .list-head h1{font-size:1.35rem;line-height:1.25;margin:0 0 4px}
+.lh-count #count{font-family:var(--head);font-size:1.6rem;font-weight:800;color:var(--blue);letter-spacing:-.01em;line-height:1.1}
 .lh-count{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.92rem;color:var(--ink-soft)}
 .list-bar{position:sticky;top:0;z-index:40;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-start;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:14px}
 .list-bar .sort-wrap{position:static}

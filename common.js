@@ -19,7 +19,9 @@ const typeLabel = p => p.type === 'Λοιπά' && p.sub ? p.sub : (TYPES.find(t 
 /* κωδικός ακινήτου όπως τον έχει το iList CRM (αν δεν υπάρχει, το id) */
 /* Στους πλειστηριασμούς δεν εμφανίζεται ο κωδικός της πηγής· εσωτερικά χρησιμοποιείται το id του iList. */
 const codeOf = p => String(p.deal === 'auction' ? (p.id || '') : (p.code || p.id || ''));
-const showCode = p => p.deal !== 'auction';
+const showCode = p => true;
+/* Εμβαδόν: 1.532,62 (τελεία χιλιάδων, κόμμα δεκαδικών) */
+const sqmF = n => { n = Number(n); if (!isFinite(n)) return ''; const r = Math.round(n * 100) / 100, p = r.toFixed(2).replace(/\.?0+$/, '').split('.'); return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (p[1] ? ',' + p[1] : ''); };
 const propUrl = p => 'akinito.html?id=' + encodeURIComponent(p.id);
 const telHref = n => { const d = (n || CONFIG.phone).replace(/[^\d+]/g, ''); return 'tel:' + (d.startsWith('+') ? d : '+30' + d); };
 const allPhones = () => [CONFIG.phone, ...[...(CONFIG.mobiles || [])].sort()];   // σταθερό πρώτα, μετά τα κινητά (690… πριν το 693…)
@@ -274,7 +276,7 @@ function cardHTML(p){
       <h3 class="card-title"><a class="card-link" href="${propUrl(p)}" target="_blank" rel="noopener">${esc(p.title)}<span class="sr"> (ανοίγει σε νέο tab)</span></a></h3>
       <div class="loc">${esc(typeLabel(p))}, ${esc(p.area)}</div>
       ${auctionLine}
-      <div class="facts"><span><b>${p.sqm}</b> τ.μ.</span>${bl ? `<span><b>${esc(bl)}</b></span>` : ''}${p.baths ? `<span><b>${p.baths}</b> μπάνια</span>` : ''}</div>
+      <div class="facts"><span><b>${sqmF(p.sqm)}</b> τ.μ.</span>${bl ? `<span><b>${esc(bl)}</b></span>` : ''}${p.baths ? `<span><b>${p.baths}</b> μπάνια</span>` : ''}</div>
       <label class="cmp-chk"><input type="checkbox" data-cmp="${esc(p.id)}"${cmpGet().includes(String(p.id)) ? ' checked' : ''}> Σύγκριση</label>
     </div>
   </article>`;
@@ -288,8 +290,8 @@ function cardRowHTML(p){
     : (isNew ? '<span class="rc-badge new">ΝΕΟ</span>' : '');
   const suffix = p.deal === 'rent' ? ' <small>/μήνα</small>' : '';
   const pp = ppsqmText(p);
-  const line = `${typeLabel(p)}, ${p.sqm} τ.μ., ${p.area}`;
-  const facts = [p.sqm ? `<span><b>${p.sqm}</b> τ.μ.</span>` : '', p.floor && p.floor !== '-' ? `<span>${esc(p.floor)}</span>` : '', bedsLabel(p) ? `<span>${esc(bedsLabel(p))}</span>` : '', p.baths ? `<span>${p.baths} ${p.baths === 1 ? 'μπάνιο' : 'μπάνια'}</span>` : ''].join('');
+  const line = `${typeLabel(p)}, ${sqmF(p.sqm)} τ.μ., ${p.area}`;
+  const facts = [p.sqm ? `<span><b>${sqmF(p.sqm)}</b> τ.μ.</span>` : '', p.floor && p.floor !== '-' ? `<span>${esc(p.floor)}</span>` : '', bedsLabel(p) ? `<span>${esc(bedsLabel(p))}</span>` : '', p.baths ? `<span>${p.baths} ${p.baths === 1 ? 'μπάνιο' : 'μπάνια'}</span>` : ''].join('');
   return `<article class="card rcard" data-id="${esc(p.id)}">
     <div class="rc-photo"><div class="thumb">${thumb(p)}</div>${slideBtns(p)}
       <span class="tag ${p.deal}">${DEALS[p.deal].label}</span>
@@ -312,7 +314,7 @@ function cardCompactHTML(p){
     : (isNew ? '<span class="o-badge">ΝΕΟ</span>' : '');
   const suffix = p.deal === 'rent' ? ' <small>/μήνα</small>' : '';
   const pp = ppsqmText(p);
-  const line = `${typeLabel(p)}, ${p.sqm} τ.μ., ${p.area}`;
+  const line = `${typeLabel(p)}, ${sqmF(p.sqm)} τ.μ., ${p.area}`;
   return `<article class="card ocard" data-id="${esc(p.id)}">
     <div class="thumb">${thumb(p)}</div>
     <div class="shade"></div>
