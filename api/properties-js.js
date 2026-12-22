@@ -249,6 +249,7 @@ function placeOf(p) {
   return f ? { area: f[0], subArea: f[1] } : { area: areaEl(p.area), subArea: areaEl(p.subArea) };
 }
 const hasGreek = t => /[\u0370-\u03ff]/.test(String(t || ''));
+function sqmGr(n){ n = Math.round(Number(n) * 100) / 100; const p = n.toFixed(2).replace(/\.?0+$/, '').split('.'); return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (p[1] ? ',' + p[1] : ''); }
 const areaEl = t => { if (!t || hasGreek(t)) return t || ''; return AREA_N[areaKey(t)] || t; };
 const ENERGY_EL = { 10: 'Δεν απαιτείται', 11: 'Υπό έκδοση' };
 const DEAL_EL = { sale: 'προς πώληση', rent: 'προς ενοικίαση', auction: 'προς πλειστηριασμό' };
@@ -258,7 +259,7 @@ function greekDesc(o, d, p) {
   const what = (o.sub || o.type.replace(/ίδες$|ές$|ά$/, '')) + ' ' + DEAL_EL[o.deal];
   parts.push(what.charAt(0).toUpperCase() + what.slice(1) + (o.area ? ' στην περιοχή ' + o.area + (o.subArea ? ' (' + o.subArea + ')' : '') : '') + '.');
   const sz = [];
-  if (o.sqm) sz.push('Το εμβαδόν είναι ' + o.sqm.toLocaleString('el-GR') + ' τ.μ.');
+  if (o.sqm) sz.push('Το εμβαδόν είναι ' + sqmGr(o.sqm) + ' τ.μ.');
   const plot = num(d.plotSqrMeters); if (plot && o.type !== 'Γη') sz.push('βρίσκεται σε οικόπεδο ' + plot.toLocaleString('el-GR') + ' τ.μ.');
   if (sz.length) parts.push(sz.join(' και ') + '.');
   const rooms = []; if (o.beds) rooms.push(o.beds + ' δωμάτια'); if (o.baths) rooms.push(o.baths + ' μπάνια'); if (num(p.wc)) rooms.push(num(p.wc) + ' WC');
@@ -290,7 +291,7 @@ function greekAd(d) {
 function auctionDesc(o) {
   const nrm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const money = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const sq = o.sqm >= 100 ? String(Math.round(o.sqm)) : String(Math.round(o.sqm * 10) / 10).replace('.', ',');
+  const sq = sqmGr(o.sqm);
   const name = o.sub || (o.type === 'Γη' ? 'Οικόπεδο' : o.type === 'Επαγγελματικά' ? 'Επαγγελματικός χώρος' : 'Ακίνητο');
   const sub = nrm(name);
   const land = /οικοπεδο|αγροτεμαχιο|εκταση|χωραφι/.test(sub) || o.type === 'Γη', parking = /parking|παρκινγκ|σταθμευσ/.test(sub);
