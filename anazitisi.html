@@ -201,7 +201,8 @@ function refresh(){
   writeUrl();
   $('#auctionNote').hidden = st.deal !== 'auction';
   /* πλειστηριασμοί: δεν υπάρχει σχεδόν ποτέ πληροφορία υπνοδωματίων, οπότε κρύβουμε το φίλτρο */
-  { const au = st.deal === 'auction'; if (au) st.beds = 0;
+  { const au = st.deal === 'auction'; if (au){ st.beds = 0; st.baths = 0; st.feat = ''; st.view = ''; }
+    const sbt = document.getElementById('sBaths'); if (sbt && sbt.parentElement){ sbt.parentElement.hidden = au; if (au) sbt.value = '0'; }
     const qb = document.querySelector('[data-q="beds"]'); if (qb) qb.hidden = au;
     const sb = document.getElementById('sBeds'); if (sb && sb.parentElement){ sb.parentElement.hidden = au; if (au) sb.value = '0'; } }
   if (st.sort === 'ad' && st.deal !== 'auction') st.sort = 'new';
@@ -309,14 +310,15 @@ function fmBuild(){
   const subs = [];
   SUB_COLS.forEach(c => c.items.forEach(([k]) => { if ((!st.type || SUB_PARENT[k] === st.type || (GROUPS[st.type] || []).includes(SUB_PARENT[k])) && pool.some(p => subOf(p) === k)) subs.push(k); }));
   if (subs.length > 1) h += sec('Τύπος ακινήτου', subs.map(k => chip('sub', k, k)).join(''));
-  if (pool.some(p => p.baths > 0)) h += sec('Μπάνια', [1,2,3].map(n => chip('baths', n, n + '+')).join(''));
+  const au = st.deal === 'auction';
+  if (!au && pool.some(p => p.baths > 0)) h += sec('Μπάνια', [1,2,3].map(n => chip('baths', n, n + '+')).join(''));
   if (pool.some(p => p.parking > 0)) h += sec('Πάρκινγκ', [1,2,3].map(n => chip('parking', n, n === 3 ? '3+' : String(n) + '+')).join(''));
   h += sec('Όροφος', FLOOR_OPTS.map(o => chip('fl', o[0], o[1])).join(''));
   const en = ENERGY_ORDER.filter(k => pool.some(p => energyKey(p.energy) === k));
   h += sec('Ενεργειακή κλάση', en.map(k => chip('energy', k, k)).join(''));
   const yr = YEAR_RANGES.filter(r => pool.some(p => p.year >= r[2] && p.year <= r[3]));
   h += sec('Έτος κατασκευής', yr.map(r => chip('yr', r[0], r[1])).join(''));
-  FEAT_GROUPS.forEach(g => { h += sec(g.title, g.items.filter(([k]) => pool.some(p => (p.feat || []).includes(k))).map(([k, l]) => chip(g.id, k, l)).join('')); });
+  if (!au) FEAT_GROUPS.forEach(g => { h += sec(g.title, g.items.filter(([k]) => pool.some(p => (p.feat || []).includes(k))).map(([k, l]) => chip(g.id, k, l)).join('')); });
   $('#fmBody').innerHTML = h;
 }
 function openFilters(){
