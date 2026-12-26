@@ -9,7 +9,7 @@ const TOKEN = process.env.ILIST_TOKEN;
 const MAP_PATHS = ['/properties/search/map', '/properties/map', '/properties/map/search'];
 const DETAIL_PATH = id => '/properties/' + id;
 
-const memo = { details: new Map(), mapPath: null };      // μνήμη μεταξύ κλήσεων (όσο ζει ο server)
+const memo = { details: new Map(), mapPath: null, last: null };      // μνήμη μεταξύ κλήσεων (όσο ζει ο server)
 const TTL = 30 * 60 * 1000;
 
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -448,15 +448,17 @@ module.exports = async (req, res) => {
     report.byType = list.reduce((m, x) => (m[x.type] = (m[x.type] || 0) + 1, m), {}); report.withCoords = list.filter(x => x.lat).length;
     if (debug) { res.setHeader('Content-Type', 'application/json; charset=utf-8'); return res.status(200).send(JSON.stringify(report, null, 2)); }
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=60');
-    return res.status(200).send(
-      '(function(){var L=' + JSON.stringify(list).replace(/</g, '\\u003c') + ';PROPERTIES.length=0;L.forEach(function(x){PROPERTIES.push(x)});window.ILIST_LIVE=true;})();'
-    );
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400, stale-if-error=86400');
+    const body = '(function(){var L=' + JSON.stringify(list).replace(/</g, '\\u003c') + ';PROPERTIES.length=0;L.forEach(function(x){PROPERTIES.push(x)});window.ILIST_LIVE=true;})();';
+    memo.last = body;                                    // τελευταία σωστή λίστα (για περιπτώσεις που το iList αργεί ή αποτύχει)
+    return res.status(200).send(body);
   } catch (e) {
     report.error = e.message;
     if (debug) { res.setHeader('Content-Type', 'application/json; charset=utf-8'); return res.status(200).send(JSON.stringify(report, null, 2)); }
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, s-maxage=60');
-    return res.status(200).send('/* iList: χωρίς σύνδεση, μένουν τα δείγματα */window.ILIST_LIVE=false;');
+    /* Σε αποτυχία ΔΕΝ στέλνουμε τα δείγματα με κωδικό 200 (θα αποθηκεύονταν στην κρυφή μνήμη). Προτιμάμε την τελευταία σωστή λίστα ή σφάλμα 503 που δεν αποθηκεύεται, ώστε να συνεχίσει να σερβίρεται η προηγούμενη σωστή έκδοση. */
+    if (memo.last){ res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=20'); return res.status(200).send(memo.last); }
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(503).send('/* iList: προσωρινό πρόβλημα */window.ILIST_LIVE=false;');
   }
 };
