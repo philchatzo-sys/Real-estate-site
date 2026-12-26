@@ -42,7 +42,7 @@ function googleAdapter(el, o){
   });
   const info = new G.InfoWindow({maxWidth:260});
   let markers = {}, all = [], shown = [], clusterEls = [], moveCb = null, shape = null;
-  const CELL = 52, NOCLUSTER_ZOOM = 15;
+  const CELL = (window.innerWidth < 800 ? 84 : 52), NOCLUSTER_ZOOM = (window.innerWidth < 800 ? 16 : 15);
   const mk = p => {
     if (markers[p.id]) return markers[p.id];
     const box = document.createElement('div'); box.className = 'gm-pinbox'; box.innerHTML = p.pinHTML;
@@ -144,20 +144,37 @@ function leafletAdapter(el, o){
   const layer = L.layerGroup();
   map.addLayer(layer);
   if (o.scroll === false){ map.on('focus', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable()); }
-  let pins = {}, shape = null;
+  let pins = {}, shape = null, all = [], cache = {}, info = null;
+  const CELL = (window.innerWidth < 800 ? 84 : 52), NOCLUSTER_ZOOM = (window.innerWidth < 800 ? 16 : 15);
+  const mk = p => {
+    if (cache[p.id]) return cache[p.id];
+    const icon = L.divIcon({className:'pin-wrap', html:p.pinHTML, iconSize:[0, 0]});
+    const m = L.marker([p.lat, p.lng], {icon, title:p.title, riseOnHover:true});
+    m.bindPopup(p.popupHTML, {maxWidth:260, autoPanPadding:[30, 30]});
+    m.on('click', () => p.onClick && p.onClick());
+    return cache[p.id] = m;
+  };
+  function render(){
+    const b = map.getBounds().pad(0.15), z = map.getZoom(), sc = 256 * Math.pow(2, z), cells = {};
+    all.forEach(p => {
+      if (!b.contains([p.lat, p.lng])) return;
+      let k;
+      if (z >= NOCLUSTER_ZOOM) k = p.id;
+      else { const sn = Math.sin(p.lat * Math.PI / 180); k = Math.floor((p.lng + 180) / 360 * sc / CELL) + '_' + Math.floor((0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * sc / CELL); }
+      if (!cells[k]) cells[k] = p;
+    });
+    const want = {};
+    Object.keys(cells).forEach(k => { const p = cells[k]; want[p.id] = 1; if (!pins[p.id]){ const m = mk(p); layer.addLayer(m); pins[p.id] = m; } });
+    Object.keys(pins).forEach(id => { if (!want[id]){ layer.removeLayer(pins[id]); delete pins[id]; } });
+  }
+  map.on('moveend zoomend', render);
   return {
     provider:'leaflet',
     onMove(cb){ map.on('moveend', cb); },
     setPins(list){
-      list = spreadSame(list);
+      all = spreadSame(list); cache = {}; info && 0;
       layer.clearLayers(); pins = {};
-      list.forEach(p => {
-        const icon = L.divIcon({className:'pin-wrap', html:p.pinHTML, iconSize:[0, 0]});
-        const m = L.marker([p.lat, p.lng], {icon, title:p.title, riseOnHover:true});
-        m.bindPopup(p.popupHTML, {maxWidth:260, autoPanPadding:[30, 30]});
-        m.on('click', () => p.onClick && p.onClick());
-        layer.addLayer(m); pins[p.id] = m;
-      });
+      render();
     },
     fit(points, opt = {}){
       map.invalidateSize();
