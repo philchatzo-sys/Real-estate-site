@@ -41,8 +41,7 @@ function googleAdapter(el, o){
     zoomControlOptions:{position:G.ControlPosition.RIGHT_BOTTOM}, gestureHandling:o.scroll === false ? 'cooperative' : 'greedy'
   });
   const info = new G.InfoWindow({maxWidth:260});
-  let markers = {}, all = [], shown = [], clusterEls = [], moveCb = null, shape = null;
-  const CELL = (window.innerWidth < 800 ? 84 : 52), NOCLUSTER_ZOOM = (window.innerWidth < 800 ? 16 : 15);
+  let markers = {}, all = [], moveCb = null, shape = null;
   const mk = p => {
     if (markers[p.id]) return markers[p.id];
     const box = document.createElement('div'); box.className = 'gm-pinbox'; box.innerHTML = p.pinHTML;
@@ -54,31 +53,26 @@ function googleAdapter(el, o){
     });
     return markers[p.id] = m;
   };
-  /* Δυναμικός χάρτης: σχεδιάζει μόνο ό,τι φαίνεται στην οθόνη και αραιώνει τους δείκτες στο μικρό ζουμ, χωρίς αριθμούς */
+  const DOT = {sale:'#0077c8', rent:'#f08a00', auction:'#f2b01e'};
+  const dealOf = p => { const m = /pin\s+(sale|rent|auction)/.exec(p.pinHTML || ''); return m ? m[1] : 'sale'; };
+  const PINMAX = window.innerWidth < 800 ? 25 : 60;
+  map.data.setStyle(f => ({icon:{path:G.SymbolPath.CIRCLE, scale:6, fillColor:DOT[f.getProperty('deal')] || DOT.sale, fillOpacity:.95, strokeColor:'#fff', strokeWeight:1.5}, clickable:true, zIndex:1}));
+  map.data.addListener('click', ev => {
+    const p = byId[ev.feature.getId()]; if (!p) return;
+    info.setContent('<div class="gm-popup">' + p.popupHTML + '</div>');
+    info.setPosition(ev.latLng); info.open({map});
+    p.onClick && p.onClick();
+  });
+  let byId = {};
+  /* Όλα τα ακίνητα φαίνονται ως ελαφριές κουκκίδες (σχεδιάζονται από τον χάρτη, όχι ως HTML). Όσο κάνεις ζουμ και μένουν λίγα στην οθόνη, γίνονται δείκτες με τιμή. */
   function render(){
     const b = map.getBounds(); if (!b) return;
-    const z = map.getZoom(), sc = 256 * Math.pow(2, z);
     const ne = b.getNorthEast(), sw = b.getSouthWest();
-    const dLat = (ne.lat() - sw.lat()) * 0.15;
-    let w = sw.lng(), e = ne.lng(), dLng = (e - w) * 0.15; if (e < w) e += 360;
-    const inView = all.filter(p => p.lat >= sw.lat() - dLat && p.lat <= ne.lat() + dLat &&
-      ((p.lng >= w - dLng && p.lng <= e + dLng) || (p.lng + 360 >= w - dLng && p.lng + 360 <= e + dLng)));
-    const cells = {};
-    inView.forEach(p => {
-      let k;
-      if (z >= NOCLUSTER_ZOOM) k = p.id;
-      else {
-        const sn = Math.sin(p.lat * Math.PI / 180);
-        const x = (p.lng + 180) / 360 * sc, y = (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * sc;
-        k = Math.floor(x / CELL) + '_' + Math.floor(y / CELL);
-      }
-      (cells[k] = cells[k] || []).push(p);
-    });
-    const want = {}, newEls = [];
-        Object.keys(cells).forEach(k => {
-      const g = cells[k];
-      want[g[0].id] = 1; const m = mk(g[0]); if (!m.map) m.map = map;   /* ένας δείκτης ανά κελί: όσο κάνεις ζουμ, εμφανίζονται περισσότερα */
-    });
+    const inView = all.filter(p => b.contains({lat:p.lat, lng:p.lng}));
+    const usePins = inView.length <= PINMAX;
+    map.data.setMap(usePins ? null : map);
+    const want = {};
+    if (usePins) inView.forEach(p => { want[p.id] = 1; const m = mk(p); if (!m.map) m.map = map; });
     Object.keys(markers).forEach(id => { if (!want[id] && markers[id].map) markers[id].map = null; });
   }
   map.addListener('idle', () => { render(); moveCb && moveCb(); });
@@ -88,7 +82,9 @@ function googleAdapter(el, o){
     setPins(list){
       all = spreadSame(list);
       Object.values(markers).forEach(m => { m.map = null; });
-      markers = {};
+      markers = {}; byId = {};
+      map.data.forEach(f => map.data.remove(f));
+      all.forEach(p => { byId[p.id] = p; map.data.add({id:String(p.id), geometry:new G.Data.Point({lat:p.lat, lng:p.lng}), properties:{deal:dealOf(p)}}); });
       info.close();
       render();
     },
@@ -138,14 +134,13 @@ async function loadLeaflet(){
   }
 }
 function leafletAdapter(el, o){
-  const map = L.map(el, {scrollWheelZoom:o.scroll !== false, zoomControl:false}).setView(o.center, o.zoom);
+  const map = L.map(el, {preferCanvas:true, scrollWheelZoom:o.scroll !== false, zoomControl:false}).setView(o.center, o.zoom);
   L.control.zoom({position:'bottomright'}).addTo(map);
   addBaseLayer(map);
   const layer = L.layerGroup();
   map.addLayer(layer);
   if (o.scroll === false){ map.on('focus', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable()); }
   let pins = {}, shape = null, all = [], cache = {}, info = null;
-  const CELL = (window.innerWidth < 800 ? 84 : 52), NOCLUSTER_ZOOM = (window.innerWidth < 800 ? 16 : 15);
   const mk = p => {
     if (cache[p.id]) return cache[p.id];
     const icon = L.divIcon({className:'pin-wrap', html:p.pinHTML, iconSize:[0, 0]});
@@ -154,26 +149,34 @@ function leafletAdapter(el, o){
     m.on('click', () => p.onClick && p.onClick());
     return cache[p.id] = m;
   };
+  const DOT = {sale:'#0077c8', rent:'#f08a00', auction:'#f2b01e'};
+  const dots = L.layerGroup(), PINMAX = window.innerWidth < 800 ? 25 : 60;
+  let dotsOn = false;
   function render(){
-    const b = map.getBounds().pad(0.15), z = map.getZoom(), sc = 256 * Math.pow(2, z), cells = {};
-    all.forEach(p => {
-      if (!b.contains([p.lat, p.lng])) return;
-      let k;
-      if (z >= NOCLUSTER_ZOOM) k = p.id;
-      else { const sn = Math.sin(p.lat * Math.PI / 180); k = Math.floor((p.lng + 180) / 360 * sc / CELL) + '_' + Math.floor((0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * sc / CELL); }
-      if (!cells[k]) cells[k] = p;
-    });
+    const b = map.getBounds(), inView = all.filter(p => b.contains([p.lat, p.lng])), usePins = inView.length <= PINMAX;
+    if (usePins && dotsOn){ map.removeLayer(dots); dotsOn = false; }
+    if (!usePins && !dotsOn){ map.addLayer(dots); dotsOn = true; }
     const want = {};
-    Object.keys(cells).forEach(k => { const p = cells[k]; want[p.id] = 1; if (!pins[p.id]){ const m = mk(p); layer.addLayer(m); pins[p.id] = m; } });
+    if (usePins) inView.forEach(p => { want[p.id] = 1; if (!pins[p.id]){ const m = mk(p); layer.addLayer(m); pins[p.id] = m; } });
     Object.keys(pins).forEach(id => { if (!want[id]){ layer.removeLayer(pins[id]); delete pins[id]; } });
+  }
+  function buildDots(){
+    dots.clearLayers();
+    all.forEach(p => {
+      const m = /pin\s+(sale|rent|auction)/.exec(p.pinHTML || '');
+      const c = L.circleMarker([p.lat, p.lng], {radius:6, color:'#fff', weight:1.5, fillColor:DOT[m ? m[1] : 'sale'], fillOpacity:.95});
+      c.bindPopup(p.popupHTML, {maxWidth:260, autoPanPadding:[30, 30]});
+      c.on('click', () => p.onClick && p.onClick());
+      dots.addLayer(c);
+    });
   }
   map.on('moveend zoomend', render);
   return {
     provider:'leaflet',
     onMove(cb){ map.on('moveend', cb); },
     setPins(list){
-      all = spreadSame(list); cache = {}; info && 0;
-      layer.clearLayers(); pins = {};
+      all = spreadSame(list); cache = {};
+      layer.clearLayers(); pins = {}; buildDots();
       render();
     },
     fit(points, opt = {}){
