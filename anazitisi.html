@@ -96,6 +96,7 @@ const WANT_DRAW = new URLSearchParams(location.search).get('draw') === '1';
 let map = null;
 let userMoved = false, fitUntil = 0, lastGesture = 0;   /* το φίλτρο ορίων χάρτη ενεργοποιείται μόνο όταν ο χρήστης μετακινήσει/ζουμάρει τον χάρτη */
 const moveBox = $('#moveSearch');
+if (window.innerWidth < 800) moveBox.checked = false;   /* κινητό: η λίστα δεν περιορίζεται από τον χάρτη αν δεν το ζητήσει ο χρήστης */
 
 /* ---------- δεδομένα ---------- */
 const baseList = () => sortProps(PROPERTIES.filter(p => matchesProp(p, st)), st.sort);
@@ -199,6 +200,10 @@ function refresh(){
   if (st.sub){ chip.hidden = false; chip.textContent = csv(st.sub).join(', ') + ' ✕'; chip.setAttribute('aria-label', 'Αφαίρεση φίλτρου ' + csv(st.sub).join(', ')); } else chip.hidden = true;
   writeUrl();
   $('#auctionNote').hidden = st.deal !== 'auction';
+  /* πλειστηριασμοί: δεν υπάρχει σχεδόν ποτέ πληροφορία υπνοδωματίων, οπότε κρύβουμε το φίλτρο */
+  { const au = st.deal === 'auction'; if (au) st.beds = 0;
+    const qb = document.querySelector('[data-q="beds"]'); if (qb) qb.hidden = au;
+    const sb = document.getElementById('sBeds'); if (sb && sb.parentElement){ sb.parentElement.hidden = au; if (au) sb.value = '0'; } }
   if (st.sort === 'ad' && st.deal !== 'auction') st.sort = 'new';
   if ((st.sort === 'ma' || st.sort === 'md') && st.deal === 'rent') st.sort = 'new';
   syncSort();

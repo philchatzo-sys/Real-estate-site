@@ -31,7 +31,7 @@ function daysUntil(d){
   return Math.round((new Date(d + 'T00:00:00') - today) / 864e5);
 }
 function pinLabel(p){ return '€' + new Intl.NumberFormat('el-GR').format(p.price); }
-function bedsLabel(p){ return p.beds ? p.beds + ' υπν.' : (p.type === 'Διαμερίσματα' ? 'Γκαρσονιέρα' : ''); }
+function bedsLabel(p){ if (p.deal === 'auction') return ''; return p.beds ? p.beds + ' υπν.' : (p.type === 'Διαμερίσματα' ? 'Γκαρσονιέρα' : ''); }
 
 function placeholderSVG(type){
   const house = '<path d="M90 150 L160 90 L230 150 V190 H90Z" fill="#fff" stroke="#005fa3" stroke-width="6" stroke-linejoin="round"/><rect x="145" y="150" width="30" height="40" fill="#f26b0f"/>';
