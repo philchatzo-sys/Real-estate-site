@@ -119,6 +119,8 @@
     }
     return best ? best.u.slice() : null;
   }
+  /* γενική εικόνα ανά υποκατηγορία (όταν δεν υπάρχει φωτογραφία) */
+  var PH_KIND = { 1: 'apartment', 3: 'apartment', 4: 'house', 5: 'house', 8: 'building', 18: 'building', 12: 'shop', 13: 'shop', 14: 'industrial', 15: 'industrial', 16: 'industrial', 17: 'hotel', 21: 'land', 22: 'land', 31: 'land', 32: 'land' };
   function whyNoPhoto(list, la, ln, price) {
     var near = [];
     for (var i = 0; i < list.length; i++) { var c = list[i]; if (Math.abs(c.la - la) <= 0.0005 && Math.abs(c.ln - ln) <= 0.0006) near.push(c); }
@@ -199,6 +201,7 @@ function convert(rows, opts) {
       var pm = findPhotos(opts.photos, ll[0], ll[1], sqm, price), ph = pm || []; if (opts.photos) { if (ph.length) st.photos = (st.photos || 0) + 1; else { st.noPhotos = (st.noPhotos || 0) + 1; notes.push(pm ? 'Φωτογραφίες Altamira: το ακίνητο υπάρχει στο portal αλλά ΧΩΡΙΣ φωτογραφίες' : whyNoPhoto(opts.photos, ll[0], ll[1], price)); } }
       Object.keys(d).forEach(function (k) { var x = d[k]; if (typeof x === 'string' && /photo|image|img|εικον|φωτο/i.test(k)) x.split(/[\s,;|]+/).forEach(function (u) { if (/^https?:\/\/\S+\.(jpe?g|png|webp)(\?\S*)?$/i.test(u) && ph.indexOf(u) < 0) ph.push(u); }); });
       ph.slice(0, 20).forEach(function (u, i) { v['PhotoUrl' + (i + 1)] = u; });
+      if (!ph.length && opts.placeholderBase) { var kind = PH_KIND[sb.v[1]] || (sb.v[0] === 3 ? 'land' : 'building'); v.PhotoUrl1 = opts.placeholderBase + 'auction-' + kind + '.jpg'; st.placeholders = (st.placeholders || 0) + 1; }
       var row = COLS.map(function (c) { return v[c] == null || v[c] === '' ? null : v[c]; });
       out.push(row); st.imported++;
       if (notes.length) rev('ΕΙΣΑΧΘΗΚΕ', notes.join('; '));
