@@ -104,7 +104,22 @@
   }
 
   /* rows: πίνακας αντικειμένων με τα ονόματα στηλών της πηγής. opts: provider, today (YYYY-MM-DD) */
-  function convert(rows, opts) {
+    /* Αντιστοίχιση με φωτογραφίες Altamira: ίδια θέση (≈40 μ.), ίδιο εμβαδόν (±1,5 τ.μ.) και πιο κοντινή τιμή */
+  function findPhotos(list, la, ln, sqm, price) {
+    if (!list || !list.length || !isFinite(la) || !isFinite(ln)) return null;
+    var best = null, bd = 1e18, n = 0;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (Math.abs(c.la - la) > 0.0004 || Math.abs(c.ln - ln) > 0.0005) continue;
+      if (sqm && c.s && Math.abs(c.s - sqm) > 1.5) continue;
+      n++; var d = Math.abs((c.p || 0) - (price || 0));
+      if (d < bd) { bd = d; best = c; }
+    }
+    if (!best) return null;
+    if (n > 1 && price && bd > price * 0.02) return null;   /* πολλά υποψήφια και καμία τιμή κοντά: δεν μαντεύουμε */
+    return best.u.slice();
+  }
+function convert(rows, opts) {
     opts = opts || {}; var provider = (opts.provider || 'DoValue').trim(), today = opts.today || iso(new Date());
     var reos = /reos/i.test(provider);
     var O = { onlyEauction: false, noPartial: true, noIncomplete: true, noApprox: true, noStorage: true, minResPrice: 180000 }; for (var ok in opts.rules || {}) O[ok] = opts.rules[ok];
@@ -175,7 +190,8 @@
         AuctionNotes: nt.join(' || '), PostalCode: d.PostCode ? String(d.PostCode) : null
       };
       /* Φωτογραφίες: αν το αρχείο έχει στήλες με συνδέσμους εικόνων (π.χ. PhotoUrl1, Photos, Εικόνες) περνούν στο iList (PhotoUrl1..20) */
-      var ph = []; Object.keys(d).forEach(function (k) { var x = d[k]; if (typeof x === 'string' && /photo|image|img|εικον|φωτο/i.test(k)) x.split(/[\s,;|]+/).forEach(function (u) { if (/^https?:\/\/\S+\.(jpe?g|png|webp)(\?\S*)?$/i.test(u) && ph.indexOf(u) < 0) ph.push(u); }); });
+      var ph = findPhotos(opts.photos, ll[0], ll[1], sqm, price) || []; if (opts.photos) { if (ph.length) st.photos = (st.photos || 0) + 1; else st.noPhotos = (st.noPhotos || 0) + 1; }
+      Object.keys(d).forEach(function (k) { var x = d[k]; if (typeof x === 'string' && /photo|image|img|εικον|φωτο/i.test(k)) x.split(/[\s,;|]+/).forEach(function (u) { if (/^https?:\/\/\S+\.(jpe?g|png|webp)(\?\S*)?$/i.test(u) && ph.indexOf(u) < 0) ph.push(u); }); });
       ph.slice(0, 20).forEach(function (u, i) { v['PhotoUrl' + (i + 1)] = u; });
       var row = COLS.map(function (c) { return v[c] == null || v[c] === '' ? null : v[c]; });
       out.push(row); st.imported++;
