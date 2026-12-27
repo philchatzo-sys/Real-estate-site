@@ -104,20 +104,20 @@
   }
 
   /* rows: πίνακας αντικειμένων με τα ονόματα στηλών της πηγής. opts: provider, today (YYYY-MM-DD) */
-    /* Αντιστοίχιση με φωτογραφίες Altamira: ίδια θέση (≈40 μ.), ίδιο εμβαδόν (±1,5 τ.μ.) και πιο κοντινή τιμή */
+  /* Αντιστοίχιση με φωτογραφίες Altamira: ίδια θέση (≈50 μ.) και ίδια τιμή (τρέχουσα ή αρχική, ανοχή 1%).
+     Το εμβαδόν δεν είναι αξιόπιστο κριτήριο (το portal δείχνει συχνά άλλο εμβαδόν από το Tracker), άρα χρησιμεύει μόνο για ισοπαλία. */
   function findPhotos(list, la, ln, sqm, price) {
-    if (!list || !list.length || !isFinite(la) || !isFinite(ln)) return null;
-    var best = null, bd = 1e18, n = 0;
+    if (!list || !list.length || !isFinite(la) || !isFinite(ln) || !price) return null;
+    var best = null, bs = 1e18;
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
-      if (Math.abs(c.la - la) > 0.0004 || Math.abs(c.ln - ln) > 0.0005) continue;
-      if (sqm && c.s && Math.abs(c.s - sqm) > 1.5) continue;
-      n++; var d = Math.abs((c.p || 0) - (price || 0));
-      if (d < bd) { bd = d; best = c; }
+      if (Math.abs(c.la - la) > 0.0005 || Math.abs(c.ln - ln) > 0.0006) continue;
+      var d = Math.min(Math.abs((c.p || 0) - price), c.o ? Math.abs(c.o - price) : 1e18);
+      if (d > price * 0.01) continue;
+      var sc = d + (sqm && c.s ? Math.abs(c.s - sqm) * 0.01 : 0);
+      if (sc < bs) { bs = sc; best = c; }
     }
-    if (!best) return null;
-    if (n > 1 && price && bd > price * 0.02) return null;   /* πολλά υποψήφια και καμία τιμή κοντά: δεν μαντεύουμε */
-    return best.u.slice();
+    return best ? best.u.slice() : null;
   }
 function convert(rows, opts) {
     opts = opts || {}; var provider = (opts.provider || 'DoValue').trim(), today = opts.today || iso(new Date());
