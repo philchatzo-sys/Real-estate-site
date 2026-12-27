@@ -36,6 +36,7 @@ table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}td,th{bo
 <label class="cb"><input type="checkbox" id="r4" checked> Όχι προσεγγιστική θέση στον χάρτη</label>
 <label class="cb">Ελάχιστη τιμή για οικιστικά (€) — επαγγελματικά και γη χωρίς όριο <input type="number" id="r5" value="180000" min="0" step="1000" style="width:130px;margin-left:8px"></label>
 <label class="cb"><input type="checkbox" id="r8" checked> Πρόσθεσε φωτογραφίες από το marketplace της Altamira (όπου βρεθεί το ίδιο ακίνητο)</label>
+<label class="cb"><input type="checkbox" id="r10" checked> Οι φωτογραφίες Altamira να περνούν μέσω του site μας (realteg.com/ph/…) για πιο σίγουρη λήψη από το iList</label>
 <label class="cb"><input type="checkbox" id="r9" checked> Όπου δεν υπάρχει φωτογραφία, βάλε γενική εικόνα ανά τύπο ακινήτου</label>
 <label class="cb"><input type="checkbox" id="r6"> Ανέβασε ξανά και όσα έχουν ήδη σταλεί αμετάβλητα</label>
 <button id="conv" disabled>1. Μετατροπή</button><button class="sec" id="clr" type="button">Καθαρισμός ιστορικού αποστολών</button>
@@ -106,7 +107,7 @@ function runConv(){
     }
     var rows=XLSX.utils.sheet_to_json(ws,{defval:null,raw:true});
     if(!rows.length||!('UniqueCode' in rows[0])){show('m1','Δεν αναγνωρίστηκε η μορφή. Λείπει η στήλη UniqueCode (μορφή Auction Tracker).','err');$('conv').disabled=false;return}
-    R=ImportConvert.convert(rows,{provider:pv,partnerId:pidv,today:today(),rules:{noPartial:$('r2').checked,noIncomplete:$('r3').checked,noApprox:$('r4').checked,noStorage:$('r7').checked,minResPrice:+$('r5').value||0},photos:$('r8').checked?PH:null,placeholderBase:$('r9').checked?location.origin+'/img/':null});paint();
+    R=ImportConvert.convert(rows,{provider:pv,partnerId:pidv,today:today(),rules:{noPartial:$('r2').checked,noIncomplete:$('r3').checked,noApprox:$('r4').checked,noStorage:$('r7').checked,minResPrice:+$('r5').value||0},photos:$('r8').checked?PH:null,placeholderBase:$('r9').checked?location.origin+'/img/':null,photoProxyBase:$('r10').checked?location.origin+'/ph/':null});paint();
     show('m1','Η μετατροπή ολοκληρώθηκε. Δείτε τη σύνοψη παρακάτω.','ok');
   }catch(e){show('m1','Σφάλμα ανάγνωσης: '+e.message,'err')}$('conv').disabled=false},30)};
   rd.readAsArrayBuffer(f)};

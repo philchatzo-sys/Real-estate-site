@@ -12,9 +12,16 @@
     },
     "api/perioxi.js": {
       "maxDuration": 30
+    },
+    "api/ph.js": {
+      "maxDuration": 20
     }
   },
   "rewrites": [
+    {
+      "source": "/ph/:id",
+      "destination": "/api/ph?id=:id"
+    },
     {
       "source": "/ilist.js",
       "destination": "/api/properties-js"

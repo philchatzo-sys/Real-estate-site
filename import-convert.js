@@ -131,7 +131,7 @@ function convert(rows, opts) {
     opts = opts || {}; var provider = (opts.provider || 'DoValue').trim(), today = opts.today || iso(new Date());
     var reos = /reos/i.test(provider);
     var O = { onlyEauction: false, noPartial: true, noIncomplete: true, noApprox: true, noStorage: true, minResPrice: 180000 }; for (var ok in opts.rules || {}) O[ok] = opts.rules[ok];
-    var out = [TPL[0]], review = [], st = { total: 0, storage: 0, air: 0, imported: 0, suspended: 0, notEauction: 0, partial: 0, expired: 0, missing: 0, approxOut: 0, lowPrice: 0, guessed: 0, approx: 0, bundles: 0 };
+    var out = [TPL[0]], review = [], st = { maxUrl: 0, total: 0, storage: 0, air: 0, imported: 0, suspended: 0, notEauction: 0, partial: 0, expired: 0, missing: 0, approxOut: 0, lowPrice: 0, guessed: 0, approx: 0, bundles: 0 };
     var cnt = {}; rows.forEach(function (d) { cnt[d.UniqueCode] = (cnt[d.UniqueCode] || 0) + 1; });
     var used = {};
     rows.forEach(function (d) {
@@ -200,7 +200,13 @@ function convert(rows, opts) {
       /* Φωτογραφίες: αν το αρχείο έχει στήλες με συνδέσμους εικόνων (π.χ. PhotoUrl1, Photos, Εικόνες) περνούν στο iList (PhotoUrl1..20) */
       var pm = findPhotos(opts.photos, ll[0], ll[1], sqm, price), ph = pm || []; if (opts.photos) { if (ph.length) st.photos = (st.photos || 0) + 1; else { st.noPhotos = (st.noPhotos || 0) + 1; notes.push(pm ? 'Φωτογραφίες Altamira: το ακίνητο υπάρχει στο portal αλλά ΧΩΡΙΣ φωτογραφίες' : whyNoPhoto(opts.photos, ll[0], ll[1], price)); } }
       Object.keys(d).forEach(function (k) { var x = d[k]; if (typeof x === 'string' && /photo|image|img|εικον|φωτο/i.test(k)) x.split(/[\s,;|]+/).forEach(function (u) { if (/^https?:\/\/\S+\.(jpe?g|png|webp)(\?\S*)?$/i.test(u) && ph.indexOf(u) < 0) ph.push(u); }); });
-      ph.slice(0, 20).forEach(function (u, i) { v['PhotoUrl' + (i + 1)] = u; });
+      ph.slice(0, 20).forEach(function (u, i) {
+        if (opts.photoProxyBase && /^https:\/\/[^/]*(cloudfront\.net|altamiraproperties\.gr)\//i.test(u)) {
+          var b = (typeof btoa === 'function' ? btoa(u.slice(8)) : Buffer.from(u.slice(8)).toString('base64')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+          u = opts.photoProxyBase + b + '.jpg'; if (u.length > st.maxUrl) st.maxUrl = u.length;
+        }
+        v['PhotoUrl' + (i + 1)] = u;
+      });
       if (!ph.length && opts.placeholderBase) { var kind = PH_KIND[sb.v[1]] || (sb.v[0] === 3 ? 'land' : 'building'); v.PhotoUrl1 = opts.placeholderBase + 'auction-' + kind + '.jpg'; st.placeholders = (st.placeholders || 0) + 1; }
       var row = COLS.map(function (c) { return v[c] == null || v[c] === '' ? null : v[c]; });
       out.push(row); st.imported++;
