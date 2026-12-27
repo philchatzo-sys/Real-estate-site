@@ -119,6 +119,12 @@
     }
     return best ? best.u.slice() : null;
   }
+  function whyNoPhoto(list, la, ln, price) {
+    var near = [];
+    for (var i = 0; i < list.length; i++) { var c = list[i]; if (Math.abs(c.la - la) <= 0.0005 && Math.abs(c.ln - ln) <= 0.0006) near.push(c); }
+    if (!near.length) return 'Φωτογραφίες Altamira: δεν υπάρχει ακίνητο του portal σε απόσταση ~50 μ. (πιθανώς άλλος πάροχος ή δεν έχει φωτογραφίες)';
+    return 'Φωτογραφίες Altamira: υπάρχουν ' + near.length + ' ακίνητα του portal στην ίδια θέση αλλά με άλλη τιμή (portal: ' + near.slice(0, 4).map(function (c) { return c.p + (c.o && c.o !== c.p ? '/' + c.o : ''); }).join(', ') + ' · Tracker: ' + price + ')';
+  }
 function convert(rows, opts) {
     opts = opts || {}; var provider = (opts.provider || 'DoValue').trim(), today = opts.today || iso(new Date());
     var reos = /reos/i.test(provider);
@@ -190,7 +196,7 @@ function convert(rows, opts) {
         AuctionNotes: nt.join(' || '), PostalCode: d.PostCode ? String(d.PostCode) : null
       };
       /* Φωτογραφίες: αν το αρχείο έχει στήλες με συνδέσμους εικόνων (π.χ. PhotoUrl1, Photos, Εικόνες) περνούν στο iList (PhotoUrl1..20) */
-      var ph = findPhotos(opts.photos, ll[0], ll[1], sqm, price) || []; if (opts.photos) { if (ph.length) st.photos = (st.photos || 0) + 1; else st.noPhotos = (st.noPhotos || 0) + 1; }
+      var ph = findPhotos(opts.photos, ll[0], ll[1], sqm, price) || []; if (opts.photos) { if (ph.length) st.photos = (st.photos || 0) + 1; else { st.noPhotos = (st.noPhotos || 0) + 1; notes.push(whyNoPhoto(opts.photos, ll[0], ll[1], price)); } }
       Object.keys(d).forEach(function (k) { var x = d[k]; if (typeof x === 'string' && /photo|image|img|εικον|φωτο/i.test(k)) x.split(/[\s,;|]+/).forEach(function (u) { if (/^https?:\/\/\S+\.(jpe?g|png|webp)(\?\S*)?$/i.test(u) && ph.indexOf(u) < 0) ph.push(u); }); });
       ph.slice(0, 20).forEach(function (u, i) { v['PhotoUrl' + (i + 1)] = u; });
       var row = COLS.map(function (c) { return v[c] == null || v[c] === '' ? null : v[c]; });
