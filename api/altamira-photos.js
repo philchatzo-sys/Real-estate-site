@@ -57,7 +57,8 @@ module.exports = async (req, res) => {
           if (!l || seen.has(l.id)) return; seen.add(l.id);
           const co = Array.isArray(l.coordinates) ? l.coordinates : [];
           const u = pickPhotos(l);
-          if (!u.length || co.length < 2) { noPhoto++; return; }
+          if (!u.length) noPhoto++;
+          if (co.length < 2) return;
           out.push({ la: +co[0], ln: +co[1], p: +l.price || 0, o: +l.original_price || 0, s: +l.size || 0, d: String(l.auction_date || '').slice(0, 10), c: l.property_code || '', u });
         });
       });
