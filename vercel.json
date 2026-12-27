@@ -8,7 +8,7 @@
       "includeFiles": "*.js"
     },
     "api/altamira-photos.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/perioxi.js": {
       "maxDuration": 30

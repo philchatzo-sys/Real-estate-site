@@ -114,7 +114,7 @@ $('conv').onclick=function(){
   if(!$('r8').checked||(PH&&Date.now()-PHT<20*60000)){runConv();return}
   show('m1','Φορτώνω τις φωτογραφίες από το marketplace (μπορεί να πάρει λίγο)…','info');$('conv').disabled=true;
   fetch('/api/altamira-photos').then(function(r){return r.json()}).then(function(j){
-    if(!j.ok)throw new Error(j.error||'άγνωστο σφάλμα');PH=j.listings;PHT=Date.now();$('conv').disabled=false;runConv();
+    if(!j.ok)throw new Error(j.error||'άγνωστο σφάλμα');PH=j.listings;PHT=Date.now();if(j.failed&&j.failed.length)alert('Προσοχή: δεν διαβάστηκαν '+j.failed.length+' σελίδες του portal ('+j.failed.join(', ')+'). Κάποια ακίνητα μπορεί να μείνουν χωρίς φωτογραφίες· ξαναπάτησε τη μετατροπή σε λίγο.');if(j.failed&&j.failed.length)PHT=0;$('conv').disabled=false;runConv();
   }).catch(function(e){$('conv').disabled=false;if(confirm('Δεν φορτώθηκαν οι φωτογραφίες ('+e.message+'). Να γίνει η μετατροπή χωρίς φωτογραφίες;')){PH=null;var c=$('r8').checked;$('r8').checked=false;runConv();$('r8').checked=c}else show('m1','Η μετατροπή ακυρώθηκε.','err')})
 };
 function paint(){
