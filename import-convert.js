@@ -117,7 +117,7 @@
       var sc = d + (sqm && c.s ? Math.abs(c.s - sqm) * 0.01 : 0);
       if (sc < bs) { bs = sc; best = c; }
     }
-    return best ? best.u.slice() : null;
+    if (!best) return null; var r = best.u.slice(); r.lid = best.i; return r;
   }
   /* γενική εικόνα ανά υποκατηγορία (όταν δεν υπάρχει φωτογραφία) */
   var PH_KIND = { 1: 'apartment', 3: 'apartment', 4: 'house', 5: 'house', 8: 'building', 18: 'building', 12: 'shop', 13: 'shop', 14: 'industrial', 15: 'industrial', 16: 'industrial', 17: 'hotel', 21: 'land', 22: 'land', 31: 'land', 32: 'land' };
@@ -200,10 +200,10 @@ function convert(rows, opts) {
       /* Φωτογραφίες: αν το αρχείο έχει στήλες με συνδέσμους εικόνων (π.χ. PhotoUrl1, Photos, Εικόνες) περνούν στο iList (PhotoUrl1..20) */
       var pm = findPhotos(opts.photos, ll[0], ll[1], sqm, price), ph = pm || []; if (opts.photos) { if (ph.length) st.photos = (st.photos || 0) + 1; else { st.noPhotos = (st.noPhotos || 0) + 1; notes.push(pm ? 'Φωτογραφίες Altamira: το ακίνητο υπάρχει στο portal αλλά ΧΩΡΙΣ φωτογραφίες' : whyNoPhoto(opts.photos, ll[0], ll[1], price)); } }
       Object.keys(d).forEach(function (k) { var x = d[k]; if (typeof x === 'string' && /photo|image|img|εικον|φωτο/i.test(k)) x.split(/[\s,;|]+/).forEach(function (u) { if (/^https?:\/\/\S+\.(jpe?g|png|webp)(\?\S*)?$/i.test(u) && ph.indexOf(u) < 0) ph.push(u); }); });
+      var lid = ph.lid;
       ph.slice(0, 20).forEach(function (u, i) {
-        if (opts.photoProxyBase && /^https:\/\/[^/]*(cloudfront\.net|altamiraproperties\.gr)\//i.test(u)) {
-          var b = (typeof btoa === 'function' ? btoa(u.slice(8)) : Buffer.from(u.slice(8)).toString('base64')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-          u = opts.photoProxyBase + b + '.jpg'; if (u.length > st.maxUrl) st.maxUrl = u.length;
+        if (opts.photoProxyBase && lid && /^https:\/\/[^/]*(cloudfront\.net|altamiraproperties\.gr)\//i.test(u)) {
+          u = opts.photoProxyBase + lid + '-' + i + '.jpg'; if (u.length > st.maxUrl) st.maxUrl = u.length;   /* σύντομο link: κωδικός ακινήτου portal + α/α φωτογραφίας */
         }
         v['PhotoUrl' + (i + 1)] = u;
       });
