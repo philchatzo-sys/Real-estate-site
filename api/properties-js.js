@@ -322,7 +322,8 @@ function stripEnergyNote(t) {
   return String(t || '').replace(/ενεργειακ[όο]\s+πιστοποιητικ[όο]\s*:?\s*δεν\s+απαιτε[ιί]ται\.?/gi, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,])/g, '$1').trim();
 }
 /* Γενική εικόνα ανά τύπο για πλειστηριασμούς χωρίς πραγματική φωτογραφία (αρχεία στο /img/auction-<τύπος>.jpg) */
-const GENERIC_IMG = /\/img\/auction-[a-z]+\.jpg(\?|$)/;
+const MIN_REAL_PHOTOS = 1;
+const GENERIC_IMG = /auction-(apartment|maisonette|house|villa|building|office|shop|industrial|hotel|land|farmland|parking)[^/]*\.(jpe?g|png)/i;
 const PH_BY_SUB = [[/μεζονετ/, 'maisonette'], [/βιλα|villa/, 'villa'], [/μονοκατοικ/, 'house'], [/διαμερισμ|studio|γκαρσον|loft|λοφτ|ρετιρε|ρετιρέ/, 'apartment'],
   [/γραφει/, 'office'], [/καταστημ/, 'shop'], [/ξενοδοχ/, 'hotel'], [/αποθηκ|βιομηχαν|βιοτεχν|εργοστασ/, 'industrial'],
   [/αγροτεμαχ|εκταση|χωραφ|αγρο/, 'farmland'], [/οικοπεδ/, 'land'], [/κτιριο|κτηριο/, 'building']];
@@ -359,7 +360,9 @@ function convert(p, det, pt) {
   if (!isNaN(lat) && !isNaN(lng)) { o.lat = lat; o.lng = lng; }
   if (deal === 'auction') {                       // μόνο πραγματικές φωτογραφίες· αλλιώς η σωστή γενική εικόνα του τύπου
     const real = (o.images || []).filter(u => !GENERIC_IMG.test(u));
-    o.images = real.length ? real : ['/img/auction-' + placeholderKind(p) + '.jpg'];
+    /* Το iList αποθηκεύει τις εικόνες στον δικό του διακομιστή, οπότε οι γενικές εικόνες που στείλαμε παλιότερα δεν αναγνωρίζονται από το όνομα.
+       Αναγνωρίζουμε τις γενικές από το όνομα αρχείου μέσα στο link (αν το iList το διατηρεί). */
+    o.images = real.length >= MIN_REAL_PHOTOS ? real : ['/img/auction-' + placeholderKind(p) + '-v2.jpg'];
   }
   if (deal === 'auction') {
     const today = new Date().toISOString().slice(0, 10);
@@ -444,7 +447,8 @@ module.exports = async (req, res) => {
       const d = await callRetry(DETAIL_PATH(String(req.query.id).replace(/\D/g, '')));
       const cut = s => s == null ? s : String(s).slice(0, 160);
       const out = { id: d.id, title: cut(d.title), advertisement: cut(d.advertisement), description: cut(d.description),
-        additionalLanguages: JSON.stringify(d.additionalLanguages || []).slice(0, 700), greekAdFound: cut(greekAd(d)) };
+        additionalLanguages: JSON.stringify(d.additionalLanguages || []).slice(0, 700), greekAdFound: cut(greekAd(d)),
+        images: (d.images || []).slice(0, 12).map(i => ({ url: cut(i.url), orderNum: i.orderNum, keys: Object.keys(i) })) };
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       return res.status(200).send(JSON.stringify(out, null, 2));
     } catch (e) { res.setHeader('Content-Type', 'application/json; charset=utf-8'); return res.status(200).send(JSON.stringify({ error: e.message })); }
