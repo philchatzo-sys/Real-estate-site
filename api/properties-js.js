@@ -321,6 +321,16 @@ function auctionDesc(o) {
 function stripEnergyNote(t) {
   return String(t || '').replace(/ενεργειακ[όο]\s+πιστοποιητικ[όο]\s*:?\s*δεν\s+απαιτε[ιί]ται\.?/gi, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,])/g, '$1').trim();
 }
+/* Γενική εικόνα ανά τύπο για πλειστηριασμούς χωρίς πραγματική φωτογραφία (αρχεία στο /img/auction-<τύπος>.jpg) */
+const GENERIC_IMG = /\/img\/auction-[a-z]+\.jpg(\?|$)/;
+const PH_BY_SUB = [[/μεζονετ/, 'maisonette'], [/βιλα|villa/, 'villa'], [/μονοκατοικ/, 'house'], [/διαμερισμ|studio|γκαρσον|loft|λοφτ|ρετιρε|ρετιρέ/, 'apartment'],
+  [/γραφει/, 'office'], [/καταστημ/, 'shop'], [/ξενοδοχ/, 'hotel'], [/αποθηκ|βιομηχαν|βιοτεχν|εργοστασ/, 'industrial'],
+  [/αγροτεμαχ|εκταση|χωραφ|αγρο/, 'farmland'], [/οικοπεδ/, 'land'], [/κτιριο|κτηριο/, 'building']];
+function placeholderKind(p) {
+  const s = norm(p.subCategory);
+  for (const [re, k] of PH_BY_SUB) if (re.test(s)) return k;
+  return p.categoryId === 3 ? 'land' : p.categoryId === 2 ? 'building' : 'apartment';
+}
 function convert(p, det, pt) {
   const deal = p.aimId === 3 ? 'auction' : p.aimId === 2 ? 'rent' : 'sale';
   const type = mapType(p);
@@ -347,6 +357,10 @@ function convert(p, det, pt) {
   const feat = detectFeat(p, d, texts); if (feat.length) o.feat = feat;
   const lat = parseFloat(pt ? pt.latitude : d.latitude), lng = parseFloat(pt ? pt.longitude : d.longitude);
   if (!isNaN(lat) && !isNaN(lng)) { o.lat = lat; o.lng = lng; }
+  if (deal === 'auction') {                       // μόνο πραγματικές φωτογραφίες· αλλιώς η σωστή γενική εικόνα του τύπου
+    const real = (o.images || []).filter(u => !GENERIC_IMG.test(u));
+    o.images = real.length ? real : ['/img/auction-' + placeholderKind(p) + '.jpg'];
+  }
   if (deal === 'auction') {
     const today = new Date().toISOString().slice(0, 10);
     const rounds = (p.auctions || []).filter(a => a.auctionDate).map(a => ({ ...a, day: a.auctionDate.slice(0, 10) })).sort((a, b) => a.day.localeCompare(b.day));
@@ -446,7 +460,8 @@ module.exports = async (req, res) => {
     const list = all.filter(x => !x.expired);
     report.expiredAuctionsHidden = all.length - list.length;
     report.fromIlistRaw = rows.length;
-    report.auctionSample = all.filter(x => x.deal === 'auction').slice(0, 60).map(x => ({ id: x.id, code: x.code, sub: x.sub || x.type, area: x.area, price: x.price, date: x.auctionDate, hiddenAsExpired: !!x.expired }));
+    report.imagesInList = { withImages: list.filter(x => x.images && x.images.length).length, withoutImages: list.filter(x => !(x.images && x.images.length)).length, auctionsWithImages: list.filter(x => x.deal === 'auction' && x.images && x.images.length).length, auctionsTotal: list.filter(x => x.deal === 'auction').length };
+    report.auctionSample = all.filter(x => x.deal === 'auction').slice(0, 60).map(x => ({ id: x.id, imgs: (x.images || []).length, code: x.code, sub: x.sub || x.type, area: x.area, price: x.price, date: x.auctionDate, hiddenAsExpired: !!x.expired }));
     report.status = 'ok'; report.count = list.length;
     report.byDeal = list.reduce((m, x) => (m[x.deal] = (m[x.deal] || 0) + 1, m), {});
     report.unknownAreas = [...new Set(list.map(x => x.area).concat(list.map(x => x.subArea)).filter(a => a && !hasGreek(a)))];
