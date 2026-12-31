@@ -120,7 +120,7 @@
     if (!best) return null; var r = best.u.slice(); r.lid = best.i; return r;
   }
   /* γενική εικόνα ανά υποκατηγορία (όταν δεν υπάρχει φωτογραφία) */
-  var PH_KIND = { 1: 'apartment', 3: 'apartment', 4: 'house', 5: 'house', 8: 'building', 18: 'building', 12: 'shop', 13: 'shop', 14: 'industrial', 15: 'industrial', 16: 'industrial', 17: 'hotel', 21: 'land', 22: 'land', 31: 'land', 32: 'land' };
+  var PH_KIND = { 1: 'apartment', 3: 'maisonette', 4: 'house', 5: 'villa', 8: 'building', 18: 'building', 12: 'office', 13: 'shop', 14: 'industrial', 15: 'industrial', 16: 'industrial', 17: 'hotel', 21: 'land', 22: 'farmland', 31: 'farmland', 32: 'farmland' };
   function whyNoPhoto(list, la, ln, price) {
     var near = [];
     for (var i = 0; i < list.length; i++) { var c = list[i]; if (Math.abs(c.la - la) <= 0.0005 && Math.abs(c.ln - ln) <= 0.0006) near.push(c); }
