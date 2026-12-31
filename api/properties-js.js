@@ -33,11 +33,15 @@ async function call(path, { method = 'GET', body, query } = {}) {
   return r.json();
 }
 
-async function callRetry(path, opts, tries = 3) {
+async function callRetry(path, opts, tries = 5) {
   let last;
   for (let k = 0; k < tries; k++) {
     try { return await call(path, opts); }
-    catch (e) { last = e; await new Promise(r => setTimeout(r, 400 * (k + 1))); }
+    catch (e) {
+      last = e;
+      const wait = e.status === 429 ? 1500 * (k + 1) : 400 * (k + 1);     // 429 = το iList μας περιορίζει: περιμένουμε περισσότερο
+      await new Promise(r => setTimeout(r, wait));
+    }
   }
   throw last;
 }
@@ -77,15 +81,15 @@ async function coordsMap(report) {
 
 async function details(ids, report) {
   const now = Date.now(); const todo = ids.filter(id => { const c = memo.details.get(id); return !c || now - c.t > TTL; });
-  const deadline = now + 18000; let i = 0, ok = 0, fail = 0;
-  await Promise.all(Array.from({ length: 8 }, async () => {
-    while (i < todo.length && Date.now() < deadline) {
+  const deadline = now + 18000; let i = 0, ok = 0, fail = 0, throttled = 0;
+  await Promise.all(Array.from({ length: 3 }, async () => {       // λίγες παράλληλες κλήσεις, για να μη μας περιορίζει το iList
+    while (i < todo.length && Date.now() < deadline && throttled < 5) {
       const id = todo[i++];
-      try { memo.details.set(id, { t: Date.now(), d: await call(DETAIL_PATH(id)) }); ok++; }
-      catch (e) { fail++; report.detailError = e.message; }
+      try { memo.details.set(id, { t: Date.now(), d: await callRetry(DETAIL_PATH(id), undefined, 2) }); ok++; }
+      catch (e) { fail++; report.detailError = e.message; if (e.status === 429) throttled++; }
     }
   }));
-  report.detailsFetched = ok; report.detailsFailed = fail;
+  report.detailsFetched = ok; report.detailsFailed = fail; report.detailsSkippedForThrottle = throttled >= 5;
 }
 
 /* ---------- κωδικός ακινήτου από το iList ----------
@@ -423,7 +427,7 @@ module.exports = async (req, res) => {
   }
   if (debug && req.query.id && TOKEN) {
     try {
-      const d = await call(DETAIL_PATH(String(req.query.id).replace(/\D/g, '')));
+      const d = await callRetry(DETAIL_PATH(String(req.query.id).replace(/\D/g, '')));
       const cut = s => s == null ? s : String(s).slice(0, 160);
       const out = { id: d.id, title: cut(d.title), advertisement: cut(d.advertisement), description: cut(d.description),
         additionalLanguages: JSON.stringify(d.additionalLanguages || []).slice(0, 700), greekAdFound: cut(greekAd(d)) };
@@ -435,8 +439,9 @@ module.exports = async (req, res) => {
     if (!TOKEN) { report.status = 'ILIST_TOKEN λείπει'; throw new Error('no token'); }
     const rows = (await allProperties(report)).filter(p => !p.isProject);
     const pts = await coordsMap(report);
-    if (!pts.size) await details(rows.map(p => p.id), report);       // αν δεν δουλεύει ο χάρτης, παίρνουμε τις συντεταγμένες από κάθε ακίνητο
-    else await details(rows.map(p => p.id), report);                 // περιγραφή, έτος, ενεργειακή
+    /* Για τους πλειστηριασμούς (εκατοντάδες) ΔΕΝ ζητάμε λεπτομέρειες ένα-ένα: η περιγραφή φτιάχνεται από τα στοιχεία της λίστας
+       και έτσι δεν υπερφορτώνουμε το iList (σφάλμα 429). Λεπτομέρειες μόνο για πωλήσεις/ενοικιάσεις. */
+    await details(rows.filter(p => !(pts.size && p.aimId === 3)).map(p => p.id), report);
     const all = rows.map(p => convert(p, (memo.details.get(p.id) || {}).d, pts.get(String(p.id))));
     const list = all.filter(x => !x.expired);
     report.expiredAuctionsHidden = all.length - list.length;
