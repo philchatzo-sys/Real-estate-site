@@ -207,7 +207,7 @@ function convert(rows, opts) {
         }
         v['PhotoUrl' + (i + 1)] = u;
       });
-      if (!ph.length && opts.placeholderBase) { var kind = PH_KIND[sb.v[1]] || (sb.v[0] === 3 ? 'land' : 'building'); v.PhotoUrl1 = opts.placeholderBase + 'auction-' + kind + '.jpg'; st.placeholders = (st.placeholders || 0) + 1; }
+      if (!ph.length && opts.placeholderBase) { var kind = PH_KIND[sb.v[1]] || (sb.v[0] === 3 ? 'land' : 'building'); v.PhotoUrl1 = opts.placeholderBase + 'auction-' + kind + '-v2.jpg'; st.placeholders = (st.placeholders || 0) + 1; }
       var row = COLS.map(function (c) { return v[c] == null || v[c] === '' ? null : v[c]; });
       out.push(row); st.imported++;
       if (notes.length) rev('ΕΙΣΑΧΘΗΚΕ', notes.join('; '));
