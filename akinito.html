@@ -50,7 +50,7 @@
           </div>
         </div>
         <button type="button" class="act-btn" id="printBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 01-1-1v-6a2 2 0 012-2h14a2 2 0 012 2v6a1 1 0 01-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg><span>Εκτύπωση / PDF</span></button>
-        <button type="button" class="act-btn" id="saveBtn" aria-pressed="false"><svg class="heart" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.6 1.1 4.6 2.7h2C14 6.1 15.6 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg><span id="saveLbl">Αποθήκευση</span></button>
+        <button type="button" class="act-btn" id="saveBtn" aria-pressed="false"><svg class="heart" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.6 1.1 4.6 2.7h2C14 6.1 15.6 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg><span id="saveLbl" class="sr">Αποθήκευση</span></button>
       </div>
     </div>
     <div id="prop"></div>
@@ -244,6 +244,8 @@ if (!p){
     new Image().src = gal[(cur + 1) % gal.length];
   };
   $$('.thumbs button').forEach(b => b.onclick = () => setImg(+b.dataset.i));
+  /* κουμπί αποθήκευσης: καρδιά πάνω δεξιά στη φωτογραφία */
+  { const sb = $('#saveBtn'), mi = $('#mainImg'); if (sb && mi){ sb.className = 'fav ph-fav'; sb.setAttribute('aria-label', 'Αποθήκευση στα αγαπημένα'); mi.appendChild(sb); } }
   $$('#mainImg .sl-btn').forEach(b => b.onclick = e => { e.preventDefault(); setImg(cur + (+b.dataset.dir)); });
   let tx = null;
   $('#mainImg').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive:true});

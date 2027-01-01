@@ -865,3 +865,9 @@ body.fm-open .mob-toggle,body.fm-open .cmp-bar{display:none}
 nav.crumbs{position:static;top:auto;left:auto;right:auto;background:none;border:0}
 nav.crumbs a{display:inline;padding:0;border-radius:0;white-space:normal;font-size:inherit}
 nav.crumbs a:hover{background:none}
+
+/* σελίδα ακινήτου: κουμπί αποθήκευσης (καρδιά) πάνω δεξιά στη φωτογραφία */
+.fav.ph-fav{top:12px;right:12px;bottom:auto;width:42px;height:42px;display:grid;place-items:center;padding:0;z-index:4;color:var(--ink)}
+.fav.ph-fav .heart{fill:none}
+.fav.ph-fav[aria-pressed="true"]{color:#e0245e}
+.fav.ph-fav[aria-pressed="true"] .heart{fill:currentColor}
