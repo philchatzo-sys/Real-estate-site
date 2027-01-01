@@ -860,3 +860,8 @@ body.fm-open .mob-toggle,body.fm-open .cmp-bar{display:none}
 .rc-code{font-size:.78rem;color:var(--ink-soft);white-space:nowrap}
 .rc-foot{gap:10px;flex-wrap:wrap}
 @media(max-width:520px){.rc-photo{flex:none;min-height:0}}
+
+/* Διαδρομή (breadcrumbs): να μην επηρεάζεται από τους κανόνες του μενού <nav> στο κινητό */
+nav.crumbs{position:static;top:auto;left:auto;right:auto;background:none;border:0}
+nav.crumbs a{display:inline;padding:0;border-radius:0;white-space:normal;font-size:inherit}
+nav.crumbs a:hover{background:none}
