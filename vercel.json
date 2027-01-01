@@ -15,9 +15,28 @@
     },
     "api/ph.js": {
       "maxDuration": 20
+    },
+    "api/og-akinito.js": {
+      "maxDuration": 20
     }
   },
   "rewrites": [
+    {
+      "source": "/akinito.html",
+      "has": [
+        {
+          "type": "query",
+          "key": "id",
+          "value": "(?<id>[0-9A-Za-z_-]+)"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(?i).*(facebookexternalhit|facebot|whatsapp|viber|twitterbot|linkedinbot|telegrambot|slackbot|discordbot|skypeuripreview|applebot|pinterest|googlebot|bingbot|messenger|line-poker|vkshare|embedly|iframely|snapchat).*"
+        }
+      ],
+      "destination": "/api/og-akinito?id=:id"
+    },
     {
       "source": "/ph/:id",
       "destination": "/api/ph?id=:id"
