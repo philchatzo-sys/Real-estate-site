@@ -3,162 +3,284 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Realteg Real Estate | Ακίνητα προς πώληση, ενοικίαση και πλειστηριασμό</title>
-<meta name="description" content="Realteg Real Estate: μεσιτικό γραφείο με ακίνητα προς πώληση, ενοικίαση και πλειστηριασμό. Αναζητήστε διαμερίσματα, μονοκατοικίες, οικόπεδα και επαγγελματικούς χώρους, και δείτε τα στον χάρτη.">
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
-<meta name="theme-color" content="#0077c8">
+<title>Realteg Real Estate | Ακίνητα προς πώληση και ενοικίαση</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Realteg Real Estate">
+<meta property="og:locale" content="el_GR">
+<meta property="og:title" content="Realteg Real Estate | Ακίνητα προς πώληση και ενοικίαση">
+<meta property="og:description" content="Realteg Real Estate: μεσιτικό γραφείο με ακίνητα προς πώληση και ενοικίαση. Αναζητήστε διαμερίσματα, μονοκατοικίες, οικόπεδα και επαγγελματικούς χώρους.">
+<meta property="og:image" content="https://www.realteg.com/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Realteg Real Estate">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Realteg Real Estate | Ακίνητα προς πώληση και ενοικίαση">
+<meta name="twitter:description" content="Realteg Real Estate: μεσιτικό γραφείο με ακίνητα προς πώληση και ενοικίαση. Αναζητήστε διαμερίσματα, μονοκατοικίες, οικόπεδα και επαγγελματικούς χώρους.">
+<meta name="twitter:image" content="https://www.realteg.com/og-image.jpg">
+<meta name="description" content="Realteg Real Estate: μεσιτικό γραφείο με ακίνητα προς πώληση και ενοικίαση. Αναζητήστε διαμερίσματα, μονοκατοικίες, οικόπεδα και επαγγελματικούς χώρους.">
+<link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap&subset=greek" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-</head>
-<body data-page="home">
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@500;700;800&family=Inter:wght@400;500;600&display=swap&subset=greek" rel="stylesheet">
+<style>
+:root{
+  --ink:#0b2540;
+  --ink-soft:#4a6078;
+  --blue:#0077c8;
+  --blue-bright:#00a8f0;
+  --blue-deep:#005fa3;
+  --orange:#f26b0f;
+  --amber:#ffb000;
+  --bg:#f5f8fb;
+  --card:#ffffff;
+  --line:#dbe5ee;
+  --radius:14px;
+  --shadow:0 10px 30px -12px rgba(11,37,64,.25);
+  --head:'Commissioner','Inter',system-ui,sans-serif;
+  --body:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--bg);line-height:1.6;font-size:16px}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-family:var(--head);line-height:1.15;margin:0 0 .5em;letter-spacing:-.01em}
+h1{font-size:clamp(2.2rem,5vw,3.6rem);font-weight:800}
+h2{font-size:clamp(1.7rem,3.2vw,2.4rem);font-weight:800}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0 0 1em}
+.wrap{width:min(1180px,100% - 32px);margin-inline:auto}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;border:0;border-radius:10px;padding:.8em 1.4em;font:600 1rem var(--body);cursor:pointer;text-decoration:none;transition:transform .15s,background .15s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--orange);color:#fff}
+.btn-primary:hover{background:#d95a05}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-blue:hover{background:var(--blue-deep)}
+.btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn-ghost:hover{border-color:var(--blue)}
 
-<header id="siteHeader"></header>
+/* header */
+header.top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:72px;gap:16px}
+.brand{display:flex;align-items:center;text-decoration:none;min-width:0}
+.brand img{height:44px;width:auto}
+.brand .wordmark{display:none;font:800 1.35rem var(--head);letter-spacing:.18em;color:var(--blue)}
+.brand.nologo img{display:none}
+.brand.nologo .wordmark{display:block}
+nav ul{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+nav a{display:block;padding:.5em .85em;border-radius:8px;text-decoration:none;font-weight:500;font-size:.95rem}
+nav a:hover{background:var(--bg);color:var(--blue)}
+.top-cta{display:flex;align-items:center;gap:10px}
+.phone-link{font-weight:600;text-decoration:none;white-space:nowrap}
+.menu-btn{display:none;background:none;border:1.5px solid var(--line);border-radius:8px;width:44px;height:44px;cursor:pointer;font-size:1.3rem}
+@media(max-width:920px){
+  .menu-btn{display:block}
+  nav{position:absolute;left:0;right:0;top:72px;background:#fff;border-bottom:1px solid var(--line);display:none}
+  nav.open{display:block}
+  nav ul{flex-direction:column;padding:10px 16px 16px}
+  .phone-link{display:none}
+}
+
+/* hero */
+.hero{position:relative;background:linear-gradient(160deg,#06213d 0%,#0a4a82 55%,#0077c8 100%);color:#fff;overflow:hidden}
+.hero .wrap{position:relative;z-index:2;padding:72px 0 150px;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:start}
+.hero h1{max-width:14ch}
+.hero p.lead{font-size:1.15rem;max-width:46ch;color:#d4e6f6}
+.skyline{position:absolute;right:0;bottom:0;width:min(640px,60%);z-index:1;opacity:.95}
+@media(max-width:920px){
+  .hero .wrap{grid-template-columns:1fr;padding:48px 0 120px}
+  .skyline{width:100%;opacity:.35}
+}
+.search{background:#fff;color:var(--ink);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);position:relative}
+.deal-tabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:10px;margin-bottom:14px}
+.deal-tabs button{flex:1;border:0;background:transparent;padding:.65em;border-radius:8px;font:600 .95rem var(--body);cursor:pointer;color:var(--ink-soft)}
+.deal-tabs button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fields .full{grid-column:1/-1}
+label.f{display:block;font-size:.8rem;font-weight:600;color:var(--ink-soft);margin-bottom:4px}
+select,input[type=text],input[type=number],input[type=email],input[type=tel],textarea{width:100%;font:500 .95rem var(--body);padding:.7em .8em;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{resize:vertical;min-height:110px}
+select:focus,input:focus,textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(0,119,200,.18)}
+.search .btn{width:100%;margin-top:12px}
+
+/* sections */
+section{padding:72px 0}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:28px;flex-wrap:wrap}
+.sec-head p{color:var(--ink-soft);margin:0;max-width:56ch}
+
+/* listings */
+.listing-tools{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:20px}
+@media(max-width:920px){.listing-tools{grid-template-columns:1fr 1fr}}
+.result-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;color:var(--ink-soft);font-size:.95rem;gap:12px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .2s,transform .2s;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit}
+.card:hover{box-shadow:var(--shadow);transform:translateY(-3px)}
+.thumb{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,#d9ecfa,#f9e3d2);overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb svg{width:100%;height:100%}
+.tag{position:absolute;left:12px;top:12px;background:var(--blue);color:#fff;font:700 .75rem var(--body);padding:.35em .75em;border-radius:99px}
+.tag.rent{background:var(--orange)}
+.demo-flag{position:absolute;right:12px;top:12px;background:rgba(11,37,64,.78);color:#fff;font:600 .7rem var(--body);padding:.3em .6em;border-radius:6px}
+.fav{position:absolute;right:12px;bottom:12px;width:38px;height:38px;border-radius:50%;border:0;background:#fff;cursor:pointer;font-size:1.1rem;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.fav[aria-pressed="true"]{color:var(--orange)}
+.card-body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.price{font:800 1.45rem var(--head);color:var(--blue-deep)}
+.price small{font-weight:600;font-size:.85rem;color:var(--ink-soft)}
+.card-title{font-weight:600}
+.loc{color:var(--ink-soft);font-size:.92rem}
+.facts{display:flex;gap:14px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px solid var(--line);font-size:.9rem;color:var(--ink-soft)}
+.facts b{color:var(--ink)}
+.empty{padding:48px 16px;text-align:center;background:#fff;border:1.5px dashed var(--line);border-radius:var(--radius)}
+
+/* services */
+.services{background:#fff;border-block:1px solid var(--line)}
+.svc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px}
+.svc{padding:22px;border-radius:var(--radius);background:var(--bg);border:1px solid var(--line)}
+.svc .ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,var(--blue-bright),var(--blue-deep));margin-bottom:14px}
+.svc:nth-child(even) .ico{background:linear-gradient(135deg,var(--amber),var(--orange))}
+.svc .ico svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.svc p{color:var(--ink-soft);margin:0;font-size:.95rem}
+
+/* about */
+.about{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:center}
+@media(max-width:920px){.about{grid-template-columns:1fr}}
+.about p{color:var(--ink-soft);max-width:62ch}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.stat b{display:block;font:800 2rem var(--head);color:var(--blue)}
+.stat:nth-child(2) b,.stat:nth-child(3) b{color:var(--orange)}
+.stat span{font-size:.9rem;color:var(--ink-soft)}
+
+/* request band */
+.band{background:linear-gradient(120deg,var(--blue-deep),var(--blue));color:#fff;border-radius:22px;padding:40px;display:grid;grid-template-columns:1fr 1fr;gap:36px}
+@media(max-width:920px){.band{grid-template-columns:1fr;padding:26px}}
+.band p{color:#d4e6f6}
+.band form{background:#fff;color:var(--ink);padding:18px;border-radius:var(--radius);display:grid;gap:10px}
+
+/* contact */
+.contact{display:grid;grid-template-columns:.8fr 1.2fr;gap:36px}
+@media(max-width:920px){.contact{grid-template-columns:1fr}}
+.contact ul{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.contact li{display:flex;gap:12px;align-items:start}
+.contact li span.k{min-width:96px;font-weight:600}
+.contact form{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px;display:grid;gap:12px}
+.form-note{font-size:.85rem;color:var(--ink-soft);margin:0}
+.ok{color:#0a7a3d;font-weight:600}
+
+/* footer */
+footer{background:#06213d;color:#b9cde0;padding:44px 0 28px;font-size:.92rem}
+footer .cols{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:24px}
+footer a{text-decoration:none}
+footer a:hover{color:#fff}
+footer ul{list-style:none;margin:0;padding:0;display:flex;gap:18px;flex-wrap:wrap}
+
+/* modal */
+dialog{border:0;border-radius:18px;padding:0;width:min(900px,100% - 24px);max-height:92vh;box-shadow:0 30px 80px rgba(0,0,0,.4);color:var(--ink)}
+dialog::backdrop{background:rgba(6,33,61,.6)}
+.m-close{position:absolute;right:12px;top:12px;z-index:3;width:42px;height:42px;border-radius:50%;border:0;background:#fff;font-size:1.3rem;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.m-top .thumb{aspect-ratio:16/7}
+.m-body{padding:22px 26px 28px;display:grid;grid-template-columns:1.2fr .8fr;gap:28px}
+@media(max-width:760px){.m-body{grid-template-columns:1fr;padding:18px}}
+.spec{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.spec div{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:.9rem}
+.spec b{display:block;font-size:.75rem;color:var(--ink-soft);font-weight:600}
+.m-body form{display:grid;gap:10px;align-self:start;background:var(--bg);padding:16px;border-radius:var(--radius)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" id="brand" aria-label="Realteg Real Estate, αρχική">
+      <img src="logo.png" alt="Realteg" onerror="document.getElementById('brand').classList.add('nologo')">
+      <span class="wordmark">REALTEG</span>
+    </a>
+    <nav id="nav" aria-label="Κύριο μενού">
+      <ul>
+        <li><a href="#akinita" data-deal="sale">Πώληση</a></li>
+        <li><a href="#akinita" data-deal="rent">Ενοικίαση</a></li>
+        <li><a href="#ypiresies">Υπηρεσίες</a></li>
+        <li><a href="#grafeio">Το γραφείο</a></li>
+        <li><a href="#zitiste">Ζητήστε ακίνητο</a></li>
+        <li><a href="#epikoinonia">Επικοινωνία</a></li>
+      </ul>
+    </nav>
+    <div class="top-cta">
+      <a class="phone-link" id="phoneTop" href="#">Τηλέφωνο</a>
+      <a class="btn btn-primary" href="#epikoinonia">Επικοινωνία</a>
+      <button class="menu-btn" id="menuBtn" aria-label="Μενού" aria-expanded="false">☰</button>
+    </div>
+  </div>
+</header>
 
 <main id="top">
-<section class="hero hs-hero" id="hero">
+<section class="hero" style="padding:0">
   <div class="wrap">
-    <div class="hs-head">
+    <div>
       <h1>Το σπίτι ή ο χώρος που ψάχνετε, με ανθρώπους που τον γνωρίζουν.</h1>
-      <p class="lead">Πώληση, πλειστηριασμοί και ενοικίαση ακινήτων με πλήρη καθοδήγηση, από την πρώτη επίσκεψη μέχρι το συμβολαιογράφο.</p>
+      <p class="lead">Πώληση, αγορά και ενοικίαση ακινήτων με πλήρη καθοδήγηση, από την πρώτη επίσκεψη μέχρι το συμβολαιογράφο.</p>
+      <a class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.5)" href="#poulate">Θέλετε να πουλήσετε ή να νοικιάσετε;</a>
     </div>
 
-    <form class="hs" id="searchForm" aria-label="Αναζήτηση ακινήτων" novalidate>
-      <div class="hs-tabs" role="group" aria-label="Κατηγορία">
-        <button type="button" data-deal="sale" aria-pressed="true">Πώληση</button>
-        <button type="button" data-deal="auction" aria-pressed="false">Πλειστηριασμός</button>
+    <form class="search" id="heroSearch" aria-label="Αναζήτηση ακινήτων">
+      <div class="deal-tabs" role="group" aria-label="Είδος συναλλαγής">
+        <button type="button" data-deal="sale" aria-pressed="true">Αγορά</button>
+        <button type="button" data-deal="rent" aria-pressed="false">Ενοικίαση</button>
       </div>
-
-      <div class="hs-bar">
-        <div class="hs-type">
-          <button type="button" id="typeBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="typeMenu">
-            <svg class="ico" id="typeIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            <span id="typeLabel">Όλα τα ακίνητα</span>
-            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-          <ul class="hs-menu" id="typeMenu" role="listbox" aria-label="Τύπος ακινήτου" hidden></ul>
-          <input type="hidden" id="sType" value="">
-        </div>
-        <span class="hs-sep" aria-hidden="true"></span>
-        <label class="hs-field">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>
-          <span class="sr">Περιοχή, δήμος ή γειτονιά</span>
-          <input id="sArea" type="text" placeholder="Αναζήτησε περιοχή, δήμο ή γειτονιά…" autocomplete="off">
-        </label>
-        <button class="hs-go" type="submit">
-          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>
-          Αναζήτηση
-        </button>
+      <div class="fields">
+        <div class="full"><label class="f" for="hArea">Περιοχή</label><select id="hArea"></select></div>
+        <div><label class="f" for="hType">Τύπος</label><select id="hType"></select></div>
+        <div><label class="f" for="hBeds">Υπνοδωμάτια</label>
+          <select id="hBeds"><option value="0">Όλα</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select></div>
+        <div><label class="f" for="hPrice">Μέγιστη τιμή (€)</label><input id="hPrice" type="number" min="0" step="1000" placeholder="π.χ. 300000"></div>
+        <div><label class="f" for="hSqm">Ελάχιστα τ.μ.</label><input id="hSqm" type="number" min="0" step="5" placeholder="π.χ. 70"></div>
       </div>
-
-      <div class="hs-chips">
-        <div class="chip-wrap">
-          <button type="button" class="chip" data-pop="popPrice" aria-expanded="false"><span id="chipPrice">Τιμή</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="chip-pop" id="popPrice" hidden>
-            <label class="f" for="sPmin">Τιμή από (€)</label><input id="sPmin" type="number" min="0" step="1000" inputmode="numeric">
-            <label class="f" for="sPmax">Τιμή έως (€)</label><input id="sPmax" type="number" min="0" step="1000" inputmode="numeric">
-          </div>
-        </div>
-        <div class="chip-wrap">
-          <button type="button" class="chip" data-pop="popSize" aria-expanded="false"><span id="chipSize">Εμβαδόν</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="chip-pop" id="popSize" hidden>
-            <label class="f" for="sSmin">Εμβαδόν από (τ.μ.)</label><input id="sSmin" type="number" min="0" step="5" inputmode="numeric">
-            <label class="f" for="sSmax">Εμβαδόν έως (τ.μ.)</label><input id="sSmax" type="number" min="0" step="5" inputmode="numeric">
-          </div>
-        </div>
-        <div class="chip-wrap">
-          <button type="button" class="chip" data-pop="popMore" aria-expanded="false"><span id="chipMore">Περισσότερα φίλτρα</span><span class="badge" id="filterBadge" hidden>0</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="chip-pop" id="popMore" hidden>
-            <label class="f" for="sBeds">Υπνοδωμάτια (τουλάχιστον)</label>
-            <select id="sBeds"><option value="0">Όλα</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option></select>
-            <label class="f" for="sBaths">Μπάνια (τουλάχιστον)</label>
-            <select id="sBaths"><option value="0">Όλα</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select>
-            <label class="f" for="sYear">Έτος κατασκευής (από)</label>
-            <input id="sYear" type="number" min="1900" max="2100" step="1" placeholder="π.χ. 2000" inputmode="numeric">
-          </div>
-        </div>
-      </div>
+      <button class="btn btn-primary" type="submit">Αναζήτηση ακινήτων</button>
     </form>
-
-    <div class="hs-links">
-      <a href="anazitisi.html?deal=rent">Ακίνητα προς ενοικίαση</a>
-      <a href="anazitisi.html?deal=sale">Δείτε τα ακίνητα στον χάρτη</a>
-      <a href="anazitisi.html?deal=sale&draw=1">Σχεδιάστε περιοχή στον χάρτη</a>
-      <a href="#poulate">Θέλετε να πουλήσετε ή να νοικιάσετε;</a>
-    </div>
   </div>
+
   <svg class="skyline" viewBox="0 0 640 300" aria-hidden="true" preserveAspectRatio="xMaxYMax meet">
-        <defs>
-          <linearGradient id="gAm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb000"/><stop offset="1" stop-color="#f26b0f"/></linearGradient>
-          <linearGradient id="gBl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00a8f0"/><stop offset="1" stop-color="#0070bf"/></linearGradient>
-          <pattern id="win" width="12" height="9" patternUnits="userSpaceOnUse"><rect width="12" height="9" fill="none"/><path d="M0 8.5 L12 3" stroke="#fff" stroke-width="2" opacity=".85"/></pattern>
-        </defs>
-        <g>
-          <rect x="40" y="150" width="62" height="150" rx="3" fill="url(#gAm)"/><rect x="40" y="150" width="62" height="150" fill="url(#win)"/>
-          <path d="M118 300V60c0-26 26-48 46-52v292z" fill="url(#gAm)"/><path d="M118 300V60c0-26 26-48 46-52v292z" fill="url(#win)"/>
-          <rect x="182" y="120" width="58" height="180" fill="url(#gBl)"/><rect x="182" y="120" width="58" height="180" fill="url(#win)"/>
-          <rect x="258" y="190" width="70" height="110" rx="3" fill="url(#gAm)" opacity=".9"/><rect x="258" y="190" width="70" height="110" fill="url(#win)"/>
-          <rect x="346" y="80" width="64" height="220" fill="url(#gBl)"/><rect x="346" y="80" width="64" height="220" fill="url(#win)"/>
-          <rect x="428" y="160" width="56" height="140" fill="url(#gAm)" opacity=".92"/><rect x="428" y="160" width="56" height="140" fill="url(#win)"/>
-          <rect x="502" y="110" width="66" height="190" fill="url(#gBl)" opacity=".9"/><rect x="502" y="110" width="66" height="190" fill="url(#win)"/>
-          <rect x="586" y="200" width="44" height="100" fill="url(#gAm)"/><rect x="586" y="200" width="44" height="100" fill="url(#win)"/>
-        </g>
-      </svg>
-</section>
-
-<section id="welcome" class="wl-sec" aria-label="Καλώς ήρθατε" hidden>
-  <div class="wrap">
-    <div class="wl-card">
-      <div class="wl-head">
-        <span class="wl-av" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
-        <div class="wl-who"><b id="wlTitle">Συνεχίστε από εκεί που σταματήσατε</b>
-          <span class="wl-sub" id="wlSub">Συνδεθείτε για να βλέπετε τις τελευταίες αναζητήσεις σας, να αποθηκεύετε αγαπημένα και να λαμβάνετε email μόλις βρεθεί νέο ακίνητο που ταιριάζει στα κριτήρια σας.</span></div>
-        <div class="wl-cta" id="wlLogin" hidden><button class="btn btn-blue" type="button" id="wlSignup">Δημιουργία λογαριασμού, δωρεάν</button><a href="#" id="wlHave">Έχετε ήδη λογαριασμό; Σύνδεση</a></div>
-        <a class="wl-more" id="wlAcc" href="logariasmos.html#anazitiseis" hidden>Οι αναζητήσεις μου</a>
-      </div>
-      <div class="wl-body" id="wlBody" hidden>
-        <h2 class="wl-h">Οι τελευταίες αναζητήσεις σας</h2>
-        <div class="wl-rail-wrap">
-          <div class="wl-rail" id="wlRail"></div>
-          <button class="wl-next" id="wlNext" type="button" aria-label="Επόμενες αναζητήσεις" hidden>›</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="recs" class="recs-sec" aria-label="Προτάσεις για εσάς" hidden>
-  <div class="wrap">
-    <div class="sec-head">
-      <div><h2>Προτάσεις για εσάς</h2><p id="recsSub">Ακίνητα που ταιριάζουν στις αναζητήσεις σας.</p></div>
-    </div>
-    <div class="grid" id="recGrid"></div>
-  </div>
+    <defs>
+      <linearGradient id="gAm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb000"/><stop offset="1" stop-color="#f26b0f"/></linearGradient>
+      <linearGradient id="gBl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00a8f0"/><stop offset="1" stop-color="#0070bf"/></linearGradient>
+      <pattern id="win" width="12" height="9" patternUnits="userSpaceOnUse"><rect width="12" height="9" fill="none"/><path d="M0 8.5 L12 3" stroke="#fff" stroke-width="2" opacity=".85"/></pattern>
+    </defs>
+    <g>
+      <rect x="40" y="150" width="62" height="150" rx="3" fill="url(#gAm)"/><rect x="40" y="150" width="62" height="150" fill="url(#win)"/>
+      <path d="M118 300V60c0-26 26-48 46-52v292z" fill="url(#gAm)"/><path d="M118 300V60c0-26 26-48 46-52v292z" fill="url(#win)"/>
+      <rect x="182" y="120" width="58" height="180" fill="url(#gBl)"/><rect x="182" y="120" width="58" height="180" fill="url(#win)"/>
+      <rect x="258" y="190" width="70" height="110" rx="3" fill="url(#gAm)" opacity=".9"/><rect x="258" y="190" width="70" height="110" fill="url(#win)"/>
+      <rect x="346" y="80" width="64" height="220" fill="url(#gBl)"/><rect x="346" y="80" width="64" height="220" fill="url(#win)"/>
+      <rect x="428" y="160" width="56" height="140" fill="url(#gAm)" opacity=".92"/><rect x="428" y="160" width="56" height="140" fill="url(#win)"/>
+      <rect x="502" y="110" width="66" height="190" fill="url(#gBl)" opacity=".9"/><rect x="502" y="110" width="66" height="190" fill="url(#win)"/>
+      <rect x="586" y="200" width="44" height="100" fill="url(#gAm)"/><rect x="586" y="200" width="44" height="100" fill="url(#win)"/>
+    </g>
+  </svg>
 </section>
 
 <section id="akinita">
   <div class="wrap">
     <div class="sec-head">
-      <div><h2>Νέες καταχωρήσεις</h2><p>Τα πιο πρόσφατα ακίνητα του γραφείου.</p></div>
-      <div class="cat-links">
-        <a class="btn btn-blue btn-sm" href="anazitisi.html?deal=sale">Όλα τα ακίνητα προς πώληση</a>
-        <a class="btn btn-ghost btn-sm" href="anazitisi.html?deal=auction">Πλειστηριασμοί</a>
-        <a class="btn btn-ghost btn-sm" href="anazitisi.html?deal=rent">Ενοικίαση</a>
-      </div>
+      <div><h2>Διαθέσιμα ακίνητα</h2><p>Φιλτράρετε ανά περιοχή, τιμή και τετραγωνικά. Πατήστε σε ένα ακίνητο για όλα τα στοιχεία και φόρμα επικοινωνίας.</p></div>
+    </div>
+
+    <div class="listing-tools" role="search">
+      <div><label class="f" for="fDeal">Συναλλαγή</label><select id="fDeal"><option value="sale">Πώληση</option><option value="rent">Ενοικίαση</option></select></div>
+      <div><label class="f" for="fArea">Περιοχή</label><select id="fArea"></select></div>
+      <div><label class="f" for="fType">Τύπος</label><select id="fType"></select></div>
+      <div><label class="f" for="fPrice">Μέγιστη τιμή (€)</label><input id="fPrice" type="number" min="0" step="100"></div>
+      <div><label class="f" for="fSqm">Ελάχιστα τ.μ.</label><input id="fSqm" type="number" min="0" step="5"></div>
+      <div><label class="f" for="fSort">Ταξινόμηση</label>
+        <select id="fSort"><option value="new">Νεότερα</option><option value="pa">Τιμή, αύξουσα</option><option value="pd">Τιμή, φθίνουσα</option><option value="sd">Τ.μ., φθίνουσα</option></select></div>
+    </div>
+    <div class="result-bar">
+      <span id="count" aria-live="polite"></span>
+      <span><button class="btn btn-ghost" id="favOnly" aria-pressed="false" style="padding:.45em .9em;font-size:.9rem">♥ Αγαπημένα (<span id="favCount">0</span>)</button>
+      <button class="btn btn-ghost" id="reset" style="padding:.45em .9em;font-size:.9rem">Καθαρισμός φίλτρων</button></span>
     </div>
     <div class="grid" id="grid"></div>
-  </div>
-</section>
-
-<section id="perioxes" aria-label="Ακίνητα ανά περιοχή" hidden style="padding-top:0">
-  <div class="wrap">
-    <div class="sec-head"><div><h2>Ακίνητα ανά περιοχή</h2><p>Δείτε όλα τα διαθέσιμα ακίνητα της περιοχής που σας ενδιαφέρει.</p></div></div>
-    <p id="areaChips" style="display:flex;flex-wrap:wrap;gap:8px;margin:0"></p>
   </div>
 </section>
 
@@ -169,7 +291,6 @@
       <div class="svc"><div class="ico"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></div><h3>Πώληση ακινήτων</h3><p>Εκτίμηση αξίας, φωτογράφιση, προβολή σε πύλες και προγραμματισμός επισκέψεων.</p></div>
       <div class="svc"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3"/><path d="M16 7l3 3"/></svg></div><h3>Ενοικίαση και διαχείριση</h3><p>Εύρεση αξιόπιστων ενοικιαστών, συμβόλαια και παρακολούθηση της μίσθωσης.</p></div>
       <div class="svc"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg></div><h3>Αναζήτηση για αγοραστές</h3><p>Λέτε τι χρειάζεστε και σας ειδοποιούμε για κάθε νέο ακίνητο που ταιριάζει.</p></div>
-      <div class="svc"><div class="ico"><svg viewBox="0 0 24 24"><path d="M14 4l6 6"/><path d="M4 20l7-7"/><path d="M9 5l6 6-3 3-6-6z"/><path d="M13 21h8"/></svg></div><h3>Πλειστηριασμοί</h3><p>Εντοπισμός ακινήτων, έλεγχος φακέλου και βαρών, και καθοδήγηση για τη συμμετοχή σας.</p></div>
       <div class="svc"><div class="ico"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg></div><h3>Νομικός και τεχνικός έλεγχος</h3><p>Συνεργασία με δικηγόρους και μηχανικούς για τίτλους, αυθαίρετα και ενεργειακά πιστοποιητικά.</p></div>
     </div>
   </div>
@@ -179,7 +300,7 @@
   <div class="wrap about">
     <div>
       <h2>Το γραφείο Realteg</h2>
-      <p>Η Realteg Real Estate ασχολείται με την αγοραπωλησία, την ενοικίαση και τους πλειστηριασμούς ακινήτων. Δουλεύουμε με απλούς όρους: ξεκάθαρη τιμή, τίμια ενημέρωση και πάντα ένας άνθρωπος που σηκώνει το τηλέφωνο.</p>
+      <p>Η Realteg Real Estate ασχολείται με την αγοραπωλησία και την ενοικίαση ακινήτων. Δουλεύουμε με απλούς όρους: ξεκάθαρη τιμή, τίμια ενημέρωση και πάντα ένας άνθρωπος που σηκώνει το τηλέφωνο.</p>
       <p>Τα ακίνητά μας προβάλλονται στις μεγάλες πύλες αγγελιών και στο site μας, και κάθε ενδιαφερόμενος εξυπηρετείται προσωπικά.</p>
       <a class="btn btn-blue" href="#epikoinonia">Κλείστε ραντεβού</a>
     </div>
@@ -213,10 +334,10 @@
 
 <section id="poulate" style="padding-top:0">
   <div class="wrap">
-    <div class="band warm">
+    <div class="band" style="background:linear-gradient(120deg,#d95a05,#f28a1e)">
       <div>
         <h2>Θέλετε να πουλήσετε ή να νοικιάσετε;</h2>
-        <p>Πείτε μας δύο λόγια για το ακίνητο και θα σας καλέσουμε για δωρεάν εκτίμηση και πρόταση προβολής.</p>
+        <p style="color:#fff3e6">Πείτε μας δύο λόγια για το ακίνητο και θα σας καλέσουμε για δωρεάν εκτίμηση και πρόταση προβολής.</p>
       </div>
       <form data-subject="Καταχώριση ακινήτου προς πώληση ή ενοικίαση">
         <input type="text" name="name" placeholder="Ονοματεπώνυμο" required aria-label="Ονοματεπώνυμο">
@@ -225,7 +346,6 @@
         <textarea name="message" placeholder="Περιοχή, τύπος και τετραγωνικά του ακινήτου" required aria-label="Στοιχεία ακινήτου"></textarea>
         <button class="btn btn-primary" type="submit">Ζητήστε δωρεάν εκτίμηση</button>
         <p class="form-note"></p>
-        <a href="ektimisi-akinitou.html" style="font-size:.88rem;font-weight:600;text-decoration:underline;text-align:center">Συμπληρώστε την πλήρη φόρμα εκτίμησης →</a>
       </form>
     </div>
   </div>
@@ -249,179 +369,256 @@
 </section>
 </main>
 
-<footer id="siteFooter"></footer>
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div><b style="color:#fff;font-family:var(--head);letter-spacing:.15em">REALTEG REAL ESTATE</b><br><span id="footAddr"></span></div>
+      <ul>
+        <li><a href="#akinita">Ακίνητα</a></li><li><a href="#ypiresies">Υπηρεσίες</a></li><li><a href="#grafeio">Το γραφείο</a></li><li><a href="#epikoinonia">Επικοινωνία</a></li>
+      </ul>
+    </div>
+    <div>© <span id="yr"></span> Realteg Real Estate. Όλα τα δικαιώματα διατηρούνται. <a href="#" style="text-decoration:underline">Πολιτική απορρήτου</a> · <a href="#" style="text-decoration:underline">Cookies</a></div>
+  </div>
+</footer>
 
-<script src="data.js"></script>
-<script src="/ilist.js"></script>
-<script src="common.js"></script>
-<script src="auth.js"></script>
+<dialog id="modal" aria-label="Στοιχεία ακινήτου"></dialog>
+
 <script>
-injectChrome();
-const st = newState();
-st.type = '';
-const HERO_TYPES = [
-  {label:'Όλα τα ακίνητα', value:'',            icon:`<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>`},
-  {label:'Κατοικία',      value:'Κατοικία',      icon:`<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>`},
-  {label:'Επαγγελματικό', value:'Επαγγελματικά', icon:`<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M10 21v-4h4v4"/>`},
-  {label:'Γη',            value:'Γη',            icon:`<path d="M2 20l7-12 4 7 3-4 6 9z"/>`}
+/* =====================================================
+   ΡΥΘΜΙΣΕΙΣ: αλλάξτε εδώ τα στοιχεία του γραφείου
+   ===================================================== */
+const CONFIG = {
+  phone: '+30 210 000 0000',          // ΑΛΛΑΞΤΕ: τηλέφωνο γραφείου
+  email: 'info@yourdomain.gr',        // ΑΛΛΑΞΤΕ: email γραφείου
+  address: 'Διεύθυνση γραφείου, Αθήνα', // ΑΛΛΑΞΤΕ: διεύθυνση
+  hours: 'Δευτέρα έως Παρασκευή, 09:00 έως 18:00',
+  whatsapp: '',                       // π.χ. '306900000000' (χωρίς +)
+  formEndpoint: '',                   // αν έχετε υπηρεσία φορμών (π.χ. Formspree), βάλτε το URL εδώ
+  showDemoFlag: true,                 // βάλτε false όταν μπουν τα πραγματικά ακίνητα
+  stats: { years: 10, deals: 250 }    // ΑΛΛΑΞΤΕ με πραγματικά στοιχεία
+};
+
+/* =====================================================
+   ΑΚΙΝΗΤΑ: δείγμα. Αντικαθίσταται με τα δικά σας
+   (από iList / Spitogato / Excel).
+   deal: 'sale' ή 'rent'
+   type: Διαμέρισμα, Μεζονέτα, Μονοκατοικία, Οικόπεδο, Επαγγελματικός χώρος
+   images: λίστα με URL φωτογραφιών (προαιρετικό)
+   ===================================================== */
+const PROPERTIES = [
+  {id:'RT-1001',deal:'sale',type:'Διαμέρισμα',area:'Γλυφάδα',title:'Φωτεινό διαμέρισμα κοντά στη θάλασσα',price:285000,sqm:92,beds:2,baths:2,floor:'3ος',year:2008,energy:'B',desc:'Ανακαινισμένο διαμέρισμα με μεγάλο μπαλκόνι, αυτόνομη θέρμανση και θέση στάθμευσης. Σε απόσταση λίγων λεπτών από την παραλία.',date:'2026-11-10',images:[]},
+  {id:'RT-1002',deal:'sale',type:'Μεζονέτα',area:'Χαλάνδρι',title:'Μεζονέτα με ιδιωτική αυλή',price:420000,sqm:140,beds:3,baths:2,floor:'1ος-2ος',year:2015,energy:'A',desc:'Ευρύχωρη μεζονέτα με αυλή, τζάκι, δύο θέσεις στάθμευσης και αποθήκη. Ήσυχη γειτονιά με όλες τις εξυπηρετήσεις.',date:'2026-11-08',images:[]},
+  {id:'RT-1003',deal:'rent',type:'Διαμέρισμα',area:'Κολωνάκι',title:'Γκαρσονιέρα στο κέντρο',price:750,sqm:38,beds:0,baths:1,floor:'4ος',year:1998,energy:'C',desc:'Επιπλωμένη γκαρσονιέρα με ασανσέρ, κοντά στο μετρό. Ιδανική για φοιτητή ή επαγγελματία.',date:'2026-11-12',images:[]},
+  {id:'RT-1004',deal:'sale',type:'Μονοκατοικία',area:'Βούλα',title:'Μονοκατοικία με κήπο και πισίνα',price:890000,sqm:230,beds:4,baths:3,floor:'Ισόγειο',year:2012,energy:'B',desc:'Πολυτελής μονοκατοικία σε οικόπεδο 650 τ.μ. με πισίνα, γκαράζ και πλήρη κλιματισμό.',date:'2026-11-05',images:[]},
+  {id:'RT-1005',deal:'rent',type:'Διαμέρισμα',area:'Παγκράτι',title:'Ανακαινισμένο 2άρι',price:620,sqm:65,beds:2,baths:1,floor:'2ος',year:1990,energy:'D',desc:'Ανακαινισμένο διαμέρισμα με νέα κουζίνα και κουφώματα. Κοντά σε συγκοινωνίες και πάρκο.',date:'2026-11-11',images:[]},
+  {id:'RT-1006',deal:'sale',type:'Οικόπεδο',area:'Σπάτα',title:'Οικόπεδο εντός σχεδίου',price:120000,sqm:600,beds:0,baths:0,floor:'-',year:null,energy:'-',desc:'Επίπεδο, άρτιο και οικοδομήσιμο οικόπεδο σε κεντρικό σημείο, με πρόσωπο σε ασφαλτοστρωμένο δρόμο.',date:'2026-10-28',images:[]},
+  {id:'RT-1007',deal:'rent',type:'Επαγγελματικός χώρος',area:'Μαρούσι',title:'Κατάστημα σε κεντρική οδό',price:2400,sqm:120,beds:0,baths:1,floor:'Ισόγειο',year:2005,energy:'C',desc:'Κατάστημα με μεγάλη βιτρίνα και υπόγειο αποθηκευτικό χώρο. Υψηλή επισκεψιμότητα.',date:'2026-11-02',images:[]},
+  {id:'RT-1008',deal:'sale',type:'Διαμέρισμα',area:'Νέα Σμύρνη',title:'2άρι σε πολυκατοικία του 2005',price:198000,sqm:78,beds:2,baths:1,floor:'2ος',year:2005,energy:'C',desc:'Καλοδιατηρημένο διαμέρισμα με ασανσέρ, αποθήκη και δυνατότητα πρόσθετης θέσης στάθμευσης.',date:'2026-11-09',images:[]},
+  {id:'RT-1009',deal:'rent',type:'Επαγγελματικός χώρος',area:'Σύνταγμα',title:'Γραφείο με θέα',price:1500,sqm:95,beds:0,baths:2,floor:'5ος',year:1985,energy:'C',desc:'Ανακαινισμένο γραφείο με τρία δωμάτια, κλιματισμό και θέα στην πόλη. Δίπλα στο μετρό.',date:'2026-11-06',images:[]}
 ];
-const nf = new Intl.NumberFormat('el-GR');
 
-/* λίστα περιοχών για αυτόματη συμπλήρωση */
-writeForm(st);
+/* ---------- βοηθητικά ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const eur = n => new Intl.NumberFormat('el-GR').format(n) + '€';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bedsLabel = p => p.beds ? p.beds + ' υπν.' : (p.type === 'Διαμέρισμα' ? 'Γκαρσονιέρα' : '');
 
-/* tabs: Πώληση / Πλειστηριασμός */
-$$('.hs-tabs button').forEach(b => b.onclick = () => {
-  st.deal = b.dataset.deal;
-  $$('.hs-tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
-});
+let favs = new Set();
+try { favs = new Set(JSON.parse(localStorage.getItem('realteg_favs') || '[]')); } catch(e){}
+const saveFavs = () => { try { localStorage.setItem('realteg_favs', JSON.stringify([...favs])); } catch(e){} };
 
-/* drop down τύπου */
-const typeBtn = $('#typeBtn'), typeMenu = $('#typeMenu');
-typeMenu.innerHTML = HERO_TYPES.map(t => `<li role="option" aria-selected="${t.value === st.type}"><button type="button" data-v="${esc(t.value)}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${t.icon}</svg>${esc(t.label)}</button></li>`).join('');
-function closeAll(except){
-  if (except !== 'type'){ typeMenu.hidden = true; typeBtn.setAttribute('aria-expanded', 'false'); }
-  $$('.chip').forEach(ch => { const pop = $('#' + ch.dataset.pop); if (pop.id !== except){ pop.hidden = true; ch.setAttribute('aria-expanded', 'false'); } });
+const state = { deal:'sale', area:'', type:'', price:'', sqm:'', beds:0, sort:'new', favOnly:false };
+
+function placeholderSVG(type){
+  const icons = {
+    'Οικόπεδο':'<path d="M30 150 L120 90 L210 130 L290 80" fill="none" stroke="#005fa3" stroke-width="6" stroke-linecap="round"/><path d="M30 170 H290" stroke="#f26b0f" stroke-width="6" stroke-linecap="round"/>',
+    'Μονοκατοικία':'<path d="M90 150 L160 90 L230 150 V190 H90Z" fill="#fff" stroke="#005fa3" stroke-width="6" stroke-linejoin="round"/><rect x="145" y="150" width="30" height="40" fill="#f26b0f"/>',
+    'Μεζονέτα':'<path d="M90 150 L160 90 L230 150 V190 H90Z" fill="#fff" stroke="#005fa3" stroke-width="6" stroke-linejoin="round"/><rect x="145" y="150" width="30" height="40" fill="#f26b0f"/>'
+  };
+  const bld = '<g fill="#fff" stroke="#005fa3" stroke-width="6" stroke-linejoin="round"><rect x="110" y="70" width="100" height="120"/></g><g fill="#f26b0f"><rect x="126" y="88" width="20" height="16"/><rect x="174" y="88" width="20" height="16"/><rect x="126" y="122" width="20" height="16"/><rect x="174" y="122" width="20" height="16"/><rect x="146" y="158" width="28" height="32"/></g>';
+  return `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="200" fill="url(#pg)"/><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9ecfa"/><stop offset="1" stop-color="#fde7d4"/></linearGradient></defs>${icons[type] || bld}</svg>`;
 }
-typeBtn.onclick = () => { const open = typeMenu.hidden; closeAll(open ? 'type' : ''); typeMenu.hidden = !open; typeBtn.setAttribute('aria-expanded', open); };
-typeMenu.addEventListener('click', e => {
-  const b = e.target.closest('button[data-v]'); if (!b) return;
-  const t = HERO_TYPES.find(x => x.value === b.dataset.v);
-  st.type = t.value; $('#sType').value = t.value;
-  $('#typeLabel').textContent = t.label; $('#typeIcon').innerHTML = t.icon;
-  $$('#typeMenu li').forEach(li => li.setAttribute('aria-selected', li.contains(b)));
-  closeAll(''); typeBtn.focus();
-});
-
-/* chips με πεδία: Τιμή, Εμβαδόν, Περισσότερα φίλτρα */
-$$('.chip').forEach(ch => ch.onclick = () => {
-  const pop = $('#' + ch.dataset.pop), open = pop.hidden;
-  closeAll(open ? pop.id : '');
-  pop.hidden = !open; ch.setAttribute('aria-expanded', open);
-});
-document.addEventListener('click', e => { if (!e.target.closest('.hs-type, .chip-wrap')) closeAll(''); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(''); });
-
-function summary(a, b, unit, label){
-  const x = $(a).value, y = $(b).value;
-  if (x && y) return `${nf.format(x)} – ${nf.format(y)}${unit}`;
-  if (x) return `${label} από ${nf.format(x)}${unit}`;
-  if (y) return `${label} έως ${nf.format(y)}${unit}`;
-  return label;
+function thumb(p){
+  const img = p.images && p.images[0] ? `<img src="${esc(p.images[0])}" alt="${esc(p.title)}" loading="lazy">` : placeholderSVG(p.type);
+  return img;
 }
-function updateChips(){
-  $('#chipPrice').textContent = summary('#sPmin', '#sPmax', '€', 'Τιμή');
-  $('#chipSize').textContent = summary('#sSmin', '#sSmax', ' τ.μ.', 'Εμβαδόν');
-  const n = ['#sBeds', '#sBaths', '#sYear'].filter(s => +$(s).value).length;
-  $('#filterBadge').textContent = n; $('#filterBadge').hidden = !n;
-  $$('.chip').forEach(ch => ch.classList.toggle('on', ch.querySelector('span').textContent !== { popPrice:'Τιμή', popSize:'Εμβαδόν', popMore:'Περισσότερα φίλτρα' }[ch.dataset.pop] || (ch.dataset.pop === 'popMore' && n > 0)));
+
+/* ---------- επιλογές φίλτρων ---------- */
+function fillOptions(){
+  const areas = [...new Set(PROPERTIES.map(p => p.area))].sort((a,b)=>a.localeCompare(b,'el'));
+  const types = [...new Set(PROPERTIES.map(p => p.type))].sort((a,b)=>a.localeCompare(b,'el'));
+  const mk = (arr, all) => `<option value="">${all}</option>` + arr.map(x => `<option>${esc(x)}</option>`).join('');
+  ['#hArea','#fArea'].forEach(s => $(s).innerHTML = mk(areas,'Όλες οι περιοχές'));
+  ['#hType','#fType'].forEach(s => $(s).innerHTML = mk(types,'Όλοι οι τύποι'));
 }
-$('#searchForm').addEventListener('input', updateChips);
-updateChips();
 
-/* αναζήτηση: οδηγεί στη σελίδα αποτελεσμάτων με λίστα και χάρτη */
-$('#searchForm').addEventListener('submit', e => {
-  e.preventDefault();
-  readForm(st);
-  location.href = RESULTS_PAGE + '?' + queryFromState(st);
-});
-
-function renderRecent(){
-  const list = sortProps(PROPERTIES, 'new').slice(0, 6);
-  $('#grid').innerHTML = list.map(cardHTML).join('');
+/* ---------- φιλτράρισμα ---------- */
+function filtered(){
+  let list = PROPERTIES.filter(p =>
+    p.deal === state.deal &&
+    (!state.area || p.area === state.area) &&
+    (!state.type || p.type === state.type) &&
+    (!state.price || p.price <= +state.price) &&
+    (!state.sqm || p.sqm >= +state.sqm) &&
+    (!state.beds || p.beds >= +state.beds) &&
+    (!state.favOnly || favs.has(p.id))
+  );
+  const s = {new:(a,b)=>b.date.localeCompare(a.date), pa:(a,b)=>a.price-b.price, pd:(a,b)=>b.price-a.price, sd:(a,b)=>b.sqm-a.sqm}[state.sort];
+  return list.sort(s);
 }
-bindFavs($('#grid'), renderRecent);
-window.addEventListener('rt:favs', renderRecent);
-renderRecent();
 
-$('#contactList').innerHTML = `
-  <li><span class="k">Τηλέφωνα</span><span class="phones">${allPhones().map(n => `<a href="${telHref(n)}">${esc(n)}</a>`).join('')}</span></li>
-  <li><span class="k">Email</span><a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a></li>
-  <li><span class="k">Διεύθυνση</span><span>${esc(CONFIG.address)}</span></li>
-  <li><span class="k">Ωράριο</span><span>${esc(CONFIG.hours)}</span></li>
-  ${CONFIG.whatsapp ? `<li><span class="k">WhatsApp</span><a target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}">Στείλτε μήνυμα</a></li>` : ''}`;
-const vals = { years: CONFIG.stats.years + '+', deals: CONFIG.stats.deals + '+', active: PROPERTIES.length, areas: new Set(PROPERTIES.map(p => p.area)).size };
-$$('#stats b').forEach(b => b.textContent = vals[b.dataset.k]);
-bindForms(document);
+function card(p){
+  const suffix = p.deal === 'rent' ? ' <small>/μήνα</small>' : '';
+  const bl = bedsLabel(p);
+  return `<article class="card" tabindex="0" role="button" data-id="${p.id}" aria-label="${esc(p.title)}, ${esc(p.area)}">
+    <div class="thumb">${thumb(p)}
+      <span class="tag ${p.deal==='rent'?'rent':''}">${p.deal==='rent'?'Ενοικίαση':'Πώληση'}</span>
+      ${CONFIG.showDemoFlag?'<span class="demo-flag">Δείγμα</span>':''}
+      <button class="fav" data-fav="${p.id}" aria-pressed="${favs.has(p.id)}" aria-label="Αγαπημένο">${favs.has(p.id)?'♥':'♡'}</button>
+    </div>
+    <div class="card-body">
+      <div class="price">${eur(p.price)}${suffix}</div>
+      <div class="card-title">${esc(p.title)}</div>
+      <div class="loc">${esc(p.type)}, ${esc(p.area)}</div>
+      <div class="facts"><span><b>${p.sqm}</b> τ.μ.</span>${bl?`<span><b>${esc(bl)}</b></span>`:''}${p.baths?`<span><b>${p.baths}</b> μπάνια</span>`:''}</div>
+    </div>
+  </article>`;
+}
 
-/* ===== Καλωσόρισμα: τελευταίες / αποθηκευμένες αναζητήσεις ===== */
-(function(){
-  const sec = $('#welcome'); if (!sec) return;
-  const readRecent = () => { try { const a = JSON.parse(localStorage.getItem('rt:recent') || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } };
-  let saved = [], user = null, profile = null;
-  function stats(q, seen, alerts){
-    let st; try { st = stateFromQuery(new URLSearchParams(q)); st.favOnly = false; } catch(e){ return null; }
-    const m = PROPERTIES.filter(p => matchesProp(p, st));
-    let fresh = 0;
-    if (alerts && Array.isArray(seen)){ const s = new Set(seen.map(String)); fresh = m.filter(p => !s.has(String(p.id))).length; }
-    return { st, n: m.length, fresh };
-  }
-  function card(item){
-    const r = stats(item.q, item.seen, item.alerts); if (!r) return '';
-    const tags = [DEALS[r.st.deal] ? DEALS[r.st.deal].label : 'Πώληση']; if (r.st.type) tags.push(r.st.type);
-    const extra = Math.max(0, ['area','sub','pmin','pmax','smin','smax','beds','baths','year'].filter(k => r.st[k]).length - (r.st.area ? 1 : 0));
-    if (extra) tags.push('+' + extra + ' ακόμα κριτήρια');
-    const title = item.name || describeSearch(r.st);
-    return `<a class="wl-s" href="anazitisi.html?${esc(item.q)}">
-      <span class="wl-map" aria-hidden="true"><svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice"><path d="M0 70L320 50M60 0l30 120M200 0l-20 120M0 20l320 40" stroke="#e1d7c3" stroke-width="7" fill="none"/><path d="M0 100L320 90" stroke="#fff" stroke-width="4"/><polygon points="70,40 150,22 240,48 232,98 110,100 78,70" fill="rgba(0,168,240,.14)" stroke="#00a8f0" stroke-width="2.5"/></svg>
-        <span class="wl-tags">${tags.map(t => `<i>${esc(t)}</i>`).join('')}</span></span>
-      <span class="wl-t">${esc(title)}</span>
-      <span class="wl-c">${r.n} ${r.n === 1 ? 'αγγελία' : 'αγγελίες'}${r.fresh ? ` <b>· ${r.fresh} ${r.fresh === 1 ? 'νέα' : 'νέες'}</b>` : ''}${item.saved ? ' <em>🔔 Αποθηκευμένη</em>' : ''}</span></a>`;
-  }
-  function render(){
-    const items = [];
-    saved.forEach(s => items.push({ q: s.q, name: s.name, seen: s.seen, alerts: s.alerts, saved: true }));
-    const have = new Set(items.map(i => i.q));
-    readRecent().forEach(r => { if (r && r.q && !have.has(r.q)){ have.add(r.q); items.push({ q: r.q }); } });
-    const html = items.slice(0, 8).map(card).filter(Boolean).join('');
-    const first = user ? (user.displayName || (profile && profile.name) || '').split(' ')[0] : '';
-    $('#wlTitle').textContent = user ? 'Καλώς ήρθατε πάλι' + (first ? ', ' + first : '') + '!' : 'Συνεχίστε από εκεί που σταματήσατε';
-    $('#wlSub').hidden = !!user;
-    $('#wlLogin').hidden = !!user; $('#wlAcc').hidden = !user;
-    $('#wlBody').hidden = !html; $('#wlRail').innerHTML = html;
-    sec.hidden = !(html || !user);                    // συνδεδεμένος χωρίς αναζητήσεις: δεν χρειάζεται κάρτα
-    updNext();
-    renderRecs(items.slice(0, 3));
-  }
-  /* Προτάσεις: ακίνητα που ταιριάζουν στις τελευταίες αναζητήσεις και δεν έχει δει ή αποθηκεύσει */
-  function renderRecs(list){
-    const secR = $('#recs'); if (!secR) return;
-    let seen = []; try { seen = JSON.parse(localStorage.getItem('rt:viewed') || '[]'); } catch(e){}
-    const skip = new Set(seen.map(String)); favs.forEach(f => skip.add(String(f)));
-    const out = [], used = new Set();
-    list.forEach(it => {
-      let st; try { st = stateFromQuery(new URLSearchParams(it.q)); st.favOnly = false; } catch(e){ return; }
-      PROPERTIES.filter(p => matchesProp(p, st) && !skip.has(String(p.id)) && !used.has(p.id))
-        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).slice(0, 6)
-        .forEach(p => { used.add(p.id); out.push(p); });
-    });
-    const picks = out.slice(0, 8);
-    secR.hidden = picks.length < 2;
-    if (picks.length < 2) return;
-    const g = $('#recGrid'); const paint = () => { g.innerHTML = picks.map(cardHTML).join(''); };
-    paint();
-    if (!g.dataset.bound){ g.dataset.bound = '1'; bindFavs(g, paint); }
-  }
-  const rail = $('#wlRail'), next = $('#wlNext');
-  function updNext(){ next.hidden = rail.scrollWidth - rail.clientWidth - rail.scrollLeft < 8; }
-  next.onclick = () => rail.scrollBy({ left: rail.clientWidth * .8, behavior: 'smooth' });
-  rail.addEventListener('scroll', updNext); window.addEventListener('resize', updNext);
-  $('#wlSignup').onclick = () => { if (window.RT_AUTH) RT_AUTH.open('signup'); };
-  $('#wlHave').onclick = e => { e.preventDefault(); if (window.RT_AUTH) RT_AUTH.open('login'); };
-  render();
-  if (window.RT_AUTH) RT_AUTH.onChange(async (u, p) => {
-    user = u; profile = p; saved = [];
+function render(){
+  const list = filtered();
+  $('#count').textContent = list.length === 1 ? '1 ακίνητο' : list.length + ' ακίνητα';
+  $('#grid').innerHTML = list.length ? list.map(card).join('') :
+    '<div class="empty" style="grid-column:1/-1"><h3>Δεν βρέθηκαν ακίνητα</h3><p>Δοκιμάστε να αλλάξετε τα φίλτρα ή <a href="#zitiste">πείτε μας τι ψάχνετε</a> και θα σας ειδοποιήσουμε.</p></div>';
+  $('#favCount').textContent = favs.size;
+  $('#fDeal').value = state.deal;
+  $$('.deal-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.deal === state.deal));
+  $('#favOnly').setAttribute('aria-pressed', state.favOnly);
+}
+
+function setDeal(d){ state.deal = d; render(); }
+
+/* ---------- συνδέσεις στα φίλτρα ---------- */
+function bindFilters(){
+  $('#fDeal').onchange = e => { state.deal = e.target.value; render(); };
+  $('#fArea').onchange = e => { state.area = e.target.value; $('#hArea').value = e.target.value; render(); };
+  $('#fType').onchange = e => { state.type = e.target.value; $('#hType').value = e.target.value; render(); };
+  $('#fPrice').oninput = e => { state.price = e.target.value; render(); };
+  $('#fSqm').oninput = e => { state.sqm = e.target.value; render(); };
+  $('#fSort').onchange = e => { state.sort = e.target.value; render(); };
+  $('#favOnly').onclick = () => { state.favOnly = !state.favOnly; render(); };
+  $('#reset').onclick = () => {
+    Object.assign(state, {area:'',type:'',price:'',sqm:'',beds:0,sort:'new',favOnly:false});
+    ['#fArea','#fType','#fPrice','#fSqm','#hArea','#hType','#hPrice','#hSqm'].forEach(s => $(s).value = '');
+    $('#hBeds').value = 0; $('#fSort').value = 'new'; render();
+  };
+  $$('.deal-tabs button').forEach(b => b.onclick = () => setDeal(b.dataset.deal));
+  $('#heroSearch').onsubmit = e => {
+    e.preventDefault();
+    Object.assign(state, {area:$('#hArea').value, type:$('#hType').value, price:$('#hPrice').value, sqm:$('#hSqm').value, beds:+$('#hBeds').value});
+    $('#fArea').value = state.area; $('#fType').value = state.type; $('#fPrice').value = state.price; $('#fSqm').value = state.sqm;
     render();
-    if (u){ try { saved = await RT_AUTH.getSearches(); } catch(e){ saved = []; } render(); }
-  });
-})();
+    $('#akinita').scrollIntoView({behavior:'smooth'});
+  };
+  $$('nav a[data-deal]').forEach(a => a.addEventListener('click', () => { setDeal(a.dataset.deal); $('#nav').classList.remove('open'); }));
+  $$('nav a').forEach(a => a.addEventListener('click', () => { $('#nav').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded','false'); }));
+  $('#menuBtn').onclick = () => { const o = $('#nav').classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', o); };
 
-/* Ακίνητα ανά περιοχή: σύνδεσμοι προς τις σελίδες /perioxi/... */
-(function(){
-  const ac = areaCounts().slice(0, 18); if (!ac.length) return;
-  $('#areaChips').innerHTML = ac.map(a => `<a class="btn btn-ghost btn-sm" href="perioxi/${esc(a.slug)}">${esc(a.name)} <span style="opacity:.6">(${a.n})</span></a>`).join('');
-  $('#perioxes').hidden = false;
-})();
+  $('#grid').addEventListener('click', e => {
+    const f = e.target.closest('[data-fav]');
+    if (f){ e.stopPropagation(); const id = f.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); render(); return; }
+    const c = e.target.closest('.card'); if (c) openModal(c.dataset.id);
+  });
+  $('#grid').addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('card')){ e.preventDefault(); openModal(e.target.dataset.id); }
+  });
+}
+
+/* ---------- σελίδα ακινήτου ---------- */
+function openModal(id){
+  const p = PROPERTIES.find(x => x.id === id); if (!p) return;
+  const m = $('#modal');
+  const suffix = p.deal === 'rent' ? ' <small>/μήνα</small>' : '';
+  const spec = [
+    ['Κωδικός', p.id], ['Τύπος', p.type], ['Περιοχή', p.area], ['Επιφάνεια', p.sqm + ' τ.μ.'],
+    p.beds ? ['Υπνοδωμάτια', p.beds] : null, p.baths ? ['Μπάνια', p.baths] : null,
+    p.floor && p.floor !== '-' ? ['Όροφος', p.floor] : null, p.year ? ['Έτος κατασκευής', p.year] : null,
+    p.energy && p.energy !== '-' ? ['Ενεργειακή κλάση', p.energy] : null
+  ].filter(Boolean).map(([k,v]) => `<div><b>${k}</b>${esc(v)}</div>`).join('');
+  const extra = (p.images||[]).slice(1,4).map(u => `<img src="${esc(u)}" alt="" loading="lazy" style="border-radius:10px;aspect-ratio:4/3;object-fit:cover">`).join('');
+  m.innerHTML = `
+    <button class="m-close" aria-label="Κλείσιμο" onclick="this.closest('dialog').close()">✕</button>
+    <div class="m-top"><div class="thumb">${thumb(p)}<span class="tag ${p.deal==='rent'?'rent':''}">${p.deal==='rent'?'Ενοικίαση':'Πώληση'}</span></div></div>
+    <div class="m-body">
+      <div>
+        <div class="price" style="font-size:1.9rem">${eur(p.price)}${suffix}</div>
+        <h2 style="font-size:1.4rem;margin-top:6px">${esc(p.title)}</h2>
+        <div class="loc">${esc(p.type)}, ${esc(p.area)}</div>
+        <div class="spec">${spec}</div>
+        <p>${esc(p.desc)}</p>
+        ${extra ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${extra}</div>` : ''}
+        <p class="form-note" style="margin-top:12px">Οι τιμές και τα στοιχεία είναι ενδεικτικά και μπορεί να αλλάξουν χωρίς προειδοποίηση.</p>
+      </div>
+      <form data-subject="Ενδιαφέρον για ακίνητο ${esc(p.id)}">
+        <h3 style="margin:0">Ενδιαφέρεστε για αυτό το ακίνητο;</h3>
+        <input type="text" name="name" placeholder="Ονοματεπώνυμο" required aria-label="Ονοματεπώνυμο">
+        <input type="tel" name="phone" placeholder="Τηλέφωνο" required aria-label="Τηλέφωνο">
+        <input type="email" name="email" placeholder="Email" aria-label="Email">
+        <textarea name="message" aria-label="Μήνυμα">Θα ήθελα περισσότερες πληροφορίες και επίσκεψη στο ακίνητο ${esc(p.id)} (${esc(p.title)}, ${esc(p.area)}).</textarea>
+        <button class="btn btn-primary" type="submit">Αποστολή</button>
+        <a class="btn btn-ghost" href="tel:${CONFIG.phone.replace(/\s/g,'')}">Κλήση στο γραφείο</a>
+        ${CONFIG.whatsapp ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent('Ενδιαφέρομαι για το ακίνητο ' + p.id)}">WhatsApp</a>` : ''}
+        <p class="form-note"></p>
+      </form>
+    </div>`;
+  bindForms(m);
+  m.showModal();
+}
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') e.target.close(); });
+
+/* ---------- φόρμες ---------- */
+function bindForms(root){
+  root.querySelectorAll('form[data-subject]').forEach(f => {
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(f).entries());
+      const note = f.querySelector('.form-note');
+      const subject = f.dataset.subject;
+      if (CONFIG.formEndpoint){
+        try {
+          const r = await fetch(CONFIG.formEndpoint, {method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify({subject, ...data})});
+          if (!r.ok) throw new Error();
+          f.reset(); note.className = 'form-note ok'; note.textContent = 'Το μήνυμά σας εστάλη. Θα επικοινωνήσουμε σύντομα.';
+        } catch(err){
+          note.className = 'form-note'; note.textContent = 'Η αποστολή απέτυχε. Καλέστε μας στο ' + CONFIG.phone + ' ή δοκιμάστε ξανά.';
+        }
+      } else {
+        const body = Object.entries(data).map(([k,v]) => `${k}: ${v}`).join('\n');
+        location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        note.className = 'form-note'; note.textContent = 'Ανοίγει το email σας για να ολοκληρώσετε την αποστολή.';
+      }
+    };
+  });
+}
+
+/* ---------- στατικά στοιχεία ---------- */
+function fillStatic(){
+  const tel = 'tel:' + CONFIG.phone.replace(/\s/g,'');
+  $('#phoneTop').href = tel; $('#phoneTop').textContent = CONFIG.phone;
+  $('#footAddr').textContent = CONFIG.address;
+  $('#yr').textContent = new Date().getFullYear();
+  $('#contactList').innerHTML = `
+    <li><span class="k">Τηλέφωνο</span><a href="${tel}">${esc(CONFIG.phone)}</a></li>
+    <li><span class="k">Email</span><a href="mailto:${esc(CONFIG.email)}">${esc(CONFIG.email)}</a></li>
+    <li><span class="k">Διεύθυνση</span><span>${esc(CONFIG.address)}</span></li>
+    <li><span class="k">Ωράριο</span><span>${esc(CONFIG.hours)}</span></li>
+    ${CONFIG.whatsapp ? `<li><span class="k">WhatsApp</span><a target="_blank" rel="noopener" href="https://wa.me/${CONFIG.whatsapp}">Στείλτε μήνυμα</a></li>` : ''}`;
+  const vals = { years: CONFIG.stats.years + '+', deals: CONFIG.stats.deals + '+', active: PROPERTIES.length, areas: new Set(PROPERTIES.map(p => p.area)).size };
+  $$('#stats b').forEach(b => b.textContent = vals[b.dataset.k]);
+}
+
+fillOptions(); fillStatic(); bindFilters(); bindForms(document); render();
 </script>
 </body>
 </html>
